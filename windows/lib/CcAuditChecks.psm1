@@ -97,13 +97,20 @@ function Get-CcAuditFreeBytes {
   [long](Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')).Free
 }
 
+function ConvertFrom-CcAuditAzVersion {
+  # Version d'Azure CLI tirée de « az version -o json ». Pas de --query : Windows PowerShell 5.1
+  # retire les guillemets internes de '"azure-cli"' et la requête devient invalide.
+  param([AllowEmptyString()][string]$Json)
+  try { ($Json | ConvertFrom-Json).'azure-cli' } catch { $null }
+}
+
 function Get-CcAuditToolVersion {
   param([Parameter(Mandatory)][ValidateSet('git', 'az', 'node', 'claude')][string]$Command)
   if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { return $null }
   try {
     switch ($Command) {
       'git'  { $v = (& git --version 2>$null) -replace '^git version\s+', '' }
-      'az'   { $v = (& az version --query '"azure-cli"' -o tsv 2>$null) }
+      'az'   { $v = ConvertFrom-CcAuditAzVersion -Json ((& az version -o json 2>$null) -join "`n") }
       'node' { $v = (& node --version 2>$null) -replace '^v', '' }
       'claude' { $v = ((& claude --version 2>$null) -split '\s+')[0] }
     }
@@ -112,6 +119,6 @@ function Get-CcAuditToolVersion {
   } catch { $null }
 }
 
-Export-ModuleMember -Function Test-CcAuditWindowsBuild, Test-CcAuditWinget, Test-CcAuditExecutionPolicy, Test-CcAuditNetwork,
+Export-ModuleMember -Function ConvertFrom-CcAuditAzVersion, Test-CcAuditWindowsBuild, Test-CcAuditWinget, Test-CcAuditExecutionPolicy, Test-CcAuditNetwork,
   Test-CcAuditEntraJoin, Test-CcAuditAdmin, Test-CcAuditDiskSpace, Test-CcAuditTool, Get-CcAuditSummary,
   Get-CcAuditWindowsBuild, Get-CcAuditWingetVersion, Test-CcAuditHostReachable, Get-CcAuditIsAdmin, Get-CcAuditFreeBytes, Get-CcAuditToolVersion

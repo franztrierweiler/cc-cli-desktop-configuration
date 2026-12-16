@@ -34,8 +34,13 @@ foreach ($tool in $Tools) {
   }
   Write-CcAuditStepProgress -Label $tool.Label -Done 1 -Total 3 -Note 'installation'
   & winget install --id $tool.Id --exact --silent --accept-package-agreements --accept-source-agreements | Out-Null
-  if ($LASTEXITCODE -ne 0) { Stop-CcAuditStep $tool.Label "winget install $($tool.Id) a échoué (code $LASTEXITCODE)" }
+  $wingetCode = $LASTEXITCODE
   Update-CcAuditSessionPath
+  # winget peut échouer alors que l'outil est présent (déjà installé : 0x8A15002B, installation annulée…) :
+  # seul l'outil qui ne répond pas après coup arrête le script.
+  if ($wingetCode -ne 0 -and -not (Get-CcAuditToolVersion -Command $tool.Command)) {
+    Stop-CcAuditStep $tool.Label "winget install $($tool.Id) a échoué (code $wingetCode)"
+  }
   Write-CcAuditStepProgress -Label $tool.Label -Done 2 -Total 3 -Note 'vérification'
   $version = Get-CcAuditToolVersion -Command $tool.Command
   if (-not $version) { Stop-CcAuditStep $tool.Label "$($tool.Command) introuvable après installation" }

@@ -44,3 +44,12 @@ Describe 'Get-CcAuditSummary' {
     $s.Ok | Should Be 2; $s.Fail | Should Be 1; $s.Warn | Should Be 0
   }
 }
+
+Describe 'ConvertFrom-CcAuditAzVersion' {
+  It 'lit la version azure-cli de « az version -o json »' {
+    ConvertFrom-CcAuditAzVersion -Json '{ "azure-cli": "2.90.0", "azure-cli-core": "2.90.0", "extensions": { "azure-devops": "1.0.8" } }' | Should BeExactly '2.90.0'
+  }
+  It 'rend $null pour une sortie non JSON' {
+    ConvertFrom-CcAuditAzVersion -Json 'ERROR: boom' | Should BeNullOrEmpty
+  }
+}
