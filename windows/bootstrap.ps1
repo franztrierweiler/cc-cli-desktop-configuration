@@ -1,4 +1,4 @@
-﻿# Amorçage sans Git : télécharge l'archive du dépôt depuis GitHub, l'extrait et lance le script chapeau.
+# Amorçage sans Git : télécharge l'archive du dépôt depuis GitHub, l'extrait et lance le script chapeau.
 # Usage, depuis PowerShell :
 #   irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex
 # $env:CCAUDIT_CHECKONLY = '1' avant la commande : contrôles seuls, sans rien installer.

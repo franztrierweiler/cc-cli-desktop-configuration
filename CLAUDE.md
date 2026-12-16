@@ -11,4 +11,5 @@ Tout outil ou script doit fonctionner sur les deux systèmes, ou être fourni en
 
 Scripts PowerShell sous `windows/` (Windows PowerShell 5.1) ; modules partagés dans `windows/lib/`.
 Les fichiers `.ps1` et `.psm1` sont enregistrés en UTF-8 avec BOM, pour que les accents et les caractères `▒` `·` s'affichent dans PowerShell 5.1.
+Exception : `windows/bootstrap.ps1` est sans BOM, car il est exécuté par `irm | iex`, qui lirait le BOM comme du texte.
 Tests (Pester 3.4, fourni avec Windows) : `powershell -NoProfile -Command "Invoke-Pester windows/tests"`.
