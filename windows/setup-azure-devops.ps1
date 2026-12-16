@@ -1,15 +1,20 @@
 ﻿# Script chapeau : contrôle le poste, installe les outils, configure Git, teste l'accès à Azure DevOps,
 # puis installe une marketplace de plugins Claude Code et tous ses plugins.
-# -Organization : nom de l'organisation Azure DevOps ; demandé avant l'installation s'il est absent.
-# -MarketplaceUrl : URL du dépôt de la marketplace ; demandée avant l'installation si elle est absente.
+# Le code d'installation, demandé au début, déchiffre l'organisation Azure DevOps et l'URL de la marketplace.
+# -Organization, -MarketplaceUrl : remplacent les valeurs déchiffrées (le code n'est alors plus demandé).
 # -CheckOnly : contrôles seuls, sans rien installer.
-# Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 5 échec de la marketplace.
+# Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 5 échec de la marketplace, 6 code d'installation incorrect.
 
 param([string]$Organization, [string]$MarketplaceUrl, [switch]$CheckOnly)
 
 Import-Module "$PSScriptRoot\lib\CcAuditUi.psm1" -Force
 Import-Module "$PSScriptRoot\lib\CcAuditChecks.psm1" -Force
 Import-Module "$PSScriptRoot\lib\CcAuditMarketplace.psm1" -Force
+Import-Module "$PSScriptRoot\lib\CcAuditSecret.psm1" -Force
+
+# Valeurs chiffrées par le code d'installation (Protect-CcAuditText, lib\CcAuditSecret.psm1).
+$EncryptedOrganization = 'v1:RddEreDVkCCfsPLI9rJmMw==:1JP3RUO/kE3T9Ir0G9xV/A==:gDyLIvijq2XqU/IppC758g==:2+dkHRbBzxjqyQGkSH8IHyW0PqRMfIaAxiTVIJHbbdE='
+$EncryptedMarketplace  = 'v1:8M+E6lQXvlNT+J82RJxrDg==:t3JmcXK2O3jGkZPRmaSPTA==:Z/F08nK62qxnUeKEL12ijXaI+rcaWoTF4TeBYGOeGPLwrhY4QhBFvQ1qnIVs4ST4:d6n+eUOXqz/aZHokKyghSDodbSgyZnDWG98JeYKwZC0='
 
 $Hosts = @('dev.azure.com', 'login.microsoftonline.com', 'cdn.winget.microsoft.com', 'github.com')
 $Clock = [Diagnostics.Stopwatch]::StartNew()
@@ -29,6 +34,30 @@ function Exit-CcAuditFailure {
 
 Get-CcAuditBanner -Version '1.0.0' | ForEach-Object { Write-Host $_ }
 Write-Host ''
+
+# --- Code d'installation : déchiffre l'organisation et l'URL de la marketplace ---
+if (-not $CheckOnly -and (-not $Organization -or -not $MarketplaceUrl)) {
+  for ($attempt = 1; $attempt -le 3; $attempt++) {
+    $secure = Read-Host "Code d'installation" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try { $code = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    $org = Unprotect-CcAuditText -Payload $EncryptedOrganization -Code $code
+    $url = Unprotect-CcAuditText -Payload $EncryptedMarketplace -Code $code
+    $code = $null
+    if ($org -and $url) {
+      if (-not $Organization) { $Organization = $org }
+      if (-not $MarketplaceUrl) { $MarketplaceUrl = $url }
+      Write-Host (Format-CcAuditStatusLine -Status OK -Message "Code d'installation accepté")
+      break
+    }
+    Write-Host (Format-CcAuditStatusLine -Status WARN -Message "Code d'installation incorrect ($attempt/3)")
+  }
+  if (-not $Organization -or -not $MarketplaceUrl) {
+    Exit-CcAuditFailure -Code 6 -Step "Code d'installation" -Remedy "Demander le code d'installation à l'administrateur, puis relancer."
+  }
+  Write-Host ''
+}
 
 # --- [1/5] Vérification des prérequis ---
 Write-Host '[1/5] Vérification des prérequis'
@@ -67,15 +96,6 @@ if ($s.Fail -gt 0) {
 Write-Host ('  ' + (Format-CcAuditProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
 if ($CheckOnly) {
   Exit-CcAudit -Code 0 -Title 'CONTRÔLES RÉUSSIS' -Details @("Mode contrôle seul : rien n'a été installé.")
-}
-
-while ([string]::IsNullOrWhiteSpace($Organization)) {
-  Write-Host ''
-  $Organization = (Read-Host "Nom de l'organisation Azure DevOps (https://dev.azure.com/<nom>)").Trim()
-}
-while (-not (Test-CcAuditMarketplaceUrl -Url $MarketplaceUrl)) {
-  if ($MarketplaceUrl) { Write-Host (Format-CcAuditStatusLine -Status WARN -Message "URL invalide : $MarketplaceUrl (https:// attendu)") }
-  $MarketplaceUrl = (Read-Host 'URL de la marketplace de plugins (ex. https://dev.azure.com/<org>/<projet>/_git/<depot>)').Trim()
 }
 
 # --- [2/5] Installation des outils ---

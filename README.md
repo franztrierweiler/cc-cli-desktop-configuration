@@ -37,7 +37,13 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 
 Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.
 
-Deux informations sont demandées avant l'installation, sauf si elles sont passées en paramètre ou, lors de l'amorçage, par variable d'environnement :
+Au lancement, le script demande un **code d'installation**, fourni par l'administrateur, et le saisit sans l'afficher. Ce code déchiffre le nom de l'organisation Azure DevOps et l'URL de la marketplace, qui ne figurent dans le dépôt que sous forme chiffrée :
+- la clé est dérivée du code par PBKDF2-SHA256 ;
+- le chiffrement utilise AES-256 et HMAC-SHA256 (`windows/lib/CcAuditSecret.psm1`).
+
+Après trois codes incorrects, le script s'arrête avec le code de sortie 6. En mode contrôle seul, le code n'est pas demandé.
+
+Pour se passer du code, on peut fournir ces valeurs directement :
 
 | Information | Paramètre | Variable d'amorçage |
 |---|---|---|
@@ -54,7 +60,7 @@ Le script se déroule en cinq phases, chacune avec sa barre de progression :
 
 Le script se termine par un bloc de conclusion : `POSTE PRÊT` avec les versions installées et l'organisation, `POSTE NON PRÊT` avec l'étape en échec et la marche à suivre, ou `CONTRÔLES RÉUSSIS` en mode contrôle seul. Ce bloc indique aussi la durée totale.
 
-Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage), 5 échec de la marketplace.
+Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage), 5 échec de la marketplace, 6 code d'installation incorrect.
 
 #### Lancement sur un poste sans Git
 
@@ -83,8 +89,8 @@ Set-ExecutionPolicy -Scope Process Bypass -Force; .\windows\setup-azure-devops.p
 #### Lancement depuis un clone du dépôt
 
 ```powershell
-.\windows\setup-azure-devops.ps1 -Organization <nom> -MarketplaceUrl <url>   # parcours complet
-.\windows\setup-azure-devops.ps1 -CheckOnly             # contrôles seuls
+.\windows\setup-azure-devops.ps1              # parcours complet (code d'installation demandé)
+.\windows\setup-azure-devops.ps1 -CheckOnly   # contrôles seuls
 ```
 
 ### `windows/install-outils-azure-devops.ps1`
