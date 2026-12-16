@@ -28,15 +28,15 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 ### Préparer un poste pour Azure DevOps : `windows/setup-azure-devops.ps1`
 
 ```
- ___  ___   ___        ___    _               _    _   _  ___   ___  _____
-/ __||   \ |   \  ___ |_ _|  /_\     ___     /_\  | | | ||   \ |_ _||_   _|
-\__ \| |) || |) ||___| | |  / _ \   |___|   / _ \ | |_| || |) | | |   | |
-|___/|___/ |___/      |___|/_/ \_\         /_/ \_\ \___/ |___/ |___|  |_|
+  ___   ___       _    _   _  ___   ___  _____
+ / __| / __|     /_\  | | | ||   \ |_ _||_   _|
+| (__ | (__     / _ \ | |_| || |) | | |   | |
+ \___| \___|   /_/ \_\ \___/ |___/ |___|  |_|
 ```
 
 Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.
 
-Le nom de l'organisation Azure DevOps (`https://dev.azure.com/<nom>`) est passé par le paramètre `-Organization`, ou par la variable `SDDIA_ORG` lors de l'amorçage. À défaut, le script le demande avant l'installation.
+Le nom de l'organisation Azure DevOps (`https://dev.azure.com/<nom>`) est passé par le paramètre `-Organization`, ou par la variable `CCAUDIT_ORG` lors de l'amorçage. À défaut, le script le demande avant l'installation.
 
 Le script se déroule en quatre phases, chacune avec sa barre de progression :
 
@@ -55,12 +55,12 @@ Ouvrir PowerShell, puis coller cette ligne :
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
 ```
 
-Cette ligne télécharge l'archive du dépôt dans `%TEMP%\sddia-setup` et lance le script chapeau. Git n'est pas nécessaire, puisque le dépôt est public.
+Cette ligne télécharge l'archive du dépôt dans `%TEMP%\cc-audit-setup` et lance le script chapeau. Git n'est pas nécessaire, puisque le dépôt est public.
 
 Pour faire les contrôles seuls, sans rien installer :
 
 ```powershell
-$env:SDDIA_CHECKONLY='1'; irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex
+$env:CCAUDIT_CHECKONLY='1'; irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex
 ```
 
 **Solution de secours**, si un proxy bloque le téléchargement : télécharger l'archive https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip, l'extraire, puis lancer depuis le dossier extrait :

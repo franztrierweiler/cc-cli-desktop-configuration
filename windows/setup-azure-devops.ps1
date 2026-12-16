@@ -5,27 +5,27 @@
 
 param([string]$Organization, [switch]$CheckOnly)
 
-Import-Module "$PSScriptRoot\lib\SddIaUi.psm1" -Force
-Import-Module "$PSScriptRoot\lib\SddIaChecks.psm1" -Force
+Import-Module "$PSScriptRoot\lib\CcAuditUi.psm1" -Force
+Import-Module "$PSScriptRoot\lib\CcAuditChecks.psm1" -Force
 
 $Hosts = @('dev.azure.com', 'login.microsoftonline.com', 'cdn.winget.microsoft.com', 'github.com')
 
-Get-SddIaBanner -Version '1.0.0' | ForEach-Object { Write-Host $_ }
+Get-CcAuditBanner -Version '1.0.0' | ForEach-Object { Write-Host $_ }
 Write-Host ''
 
 # --- [1/4] Vérification des prérequis ---
 Write-Host '[1/4] Vérification des prérequis'
 $checks = @(
-  { Test-SddIaWindowsBuild -Build (Get-SddIaWindowsBuild) }
-  { Test-SddIaWinget -Version (Get-SddIaWingetVersion) }
-  { Test-SddIaExecutionPolicy -MachinePolicy (Get-ExecutionPolicy -Scope MachinePolicy) -UserPolicy (Get-ExecutionPolicy -Scope UserPolicy) }
-  { $r = @{}; foreach ($h in $Hosts) { $r[$h] = Test-SddIaHostReachable -HostName $h }; Test-SddIaNetwork -Results $r }
-  { Test-SddIaEntraJoin -DsregOutput (& dsregcmd /status 2>$null) }
-  { Test-SddIaAdmin -IsAdmin (Get-SddIaIsAdmin) }
-  { Test-SddIaDiskSpace -FreeBytes (Get-SddIaFreeBytes) }
-  { Test-SddIaTool -Name 'Git' -Version (Get-SddIaToolVersion -Command git) }
-  { Test-SddIaTool -Name 'Azure CLI' -Version (Get-SddIaToolVersion -Command az) }
-  { Test-SddIaTool -Name 'Node.js' -Version (Get-SddIaToolVersion -Command node) }
+  { Test-CcAuditWindowsBuild -Build (Get-CcAuditWindowsBuild) }
+  { Test-CcAuditWinget -Version (Get-CcAuditWingetVersion) }
+  { Test-CcAuditExecutionPolicy -MachinePolicy (Get-ExecutionPolicy -Scope MachinePolicy) -UserPolicy (Get-ExecutionPolicy -Scope UserPolicy) }
+  { $r = @{}; foreach ($h in $Hosts) { $r[$h] = Test-CcAuditHostReachable -HostName $h }; Test-CcAuditNetwork -Results $r }
+  { Test-CcAuditEntraJoin -DsregOutput (& dsregcmd /status 2>$null) }
+  { Test-CcAuditAdmin -IsAdmin (Get-CcAuditIsAdmin) }
+  { Test-CcAuditDiskSpace -FreeBytes (Get-CcAuditFreeBytes) }
+  { Test-CcAuditTool -Name 'Git' -Version (Get-CcAuditToolVersion -Command git) }
+  { Test-CcAuditTool -Name 'Azure CLI' -Version (Get-CcAuditToolVersion -Command az) }
+  { Test-CcAuditTool -Name 'Node.js' -Version (Get-CcAuditToolVersion -Command node) }
 )
 $results = @()
 $i = 0
@@ -34,19 +34,19 @@ foreach ($check in $checks) {
   $r = & $check
   $results += $r
   Write-Host ("`r" + (' ' * 100) + "`r") -NoNewline
-  Write-Host (Format-SddIaStatusLine -Status $r.Status -Message $r.Message)
+  Write-Host (Format-CcAuditStatusLine -Status $r.Status -Message $r.Message)
   if ($r.Remedy -and $r.Status -eq 'FAIL') { Write-Host ('          -> ' + $r.Remedy) }
-  if ($i -lt $checks.Count) { Write-Host ('  ' + (Format-SddIaProgressBar -Done $i -Total $checks.Count)) -NoNewline }
+  if ($i -lt $checks.Count) { Write-Host ('  ' + (Format-CcAuditProgressBar -Done $i -Total $checks.Count)) -NoNewline }
 }
-$s = Get-SddIaSummary -Results $results
+$s = Get-CcAuditSummary -Results $results
 $plural = { param($n, $word) if ($n -gt 1) { "$n ${word}s" } else { "$n $word" } }
 if ($s.Fail -gt 0) {
   $failed = $results | Where-Object Status -eq 'FAIL'
   $firstFail = [array]::IndexOf($results, ($failed | Select-Object -First 1))
-  Write-Host ('  ' + (Format-SddIaProgressBar -Done $firstFail -Total $checks.Count) + '   ARRÊT : ' + (& $plural $s.Fail 'échec') + ' bloquant' + $(if ($s.Fail -gt 1) { 's' }))
+  Write-Host ('  ' + (Format-CcAuditProgressBar -Done $firstFail -Total $checks.Count) + '   ARRÊT : ' + (& $plural $s.Fail 'échec') + ' bloquant' + $(if ($s.Fail -gt 1) { 's' }))
   exit 1
 }
-Write-Host ('  ' + (Format-SddIaProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
+Write-Host ('  ' + (Format-CcAuditProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
 if ($CheckOnly) { exit 0 }
 
 while ([string]::IsNullOrWhiteSpace($Organization)) {
@@ -71,9 +71,9 @@ Write-Host "[4/4] Connexion et test d'accès"
 & az login --only-show-errors | Out-Null
 $projects = @(& az devops project list --query 'value[].name' -o tsv 2>$null)
 if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) {
-  Write-Host (Format-SddIaStatusLine -Status FAIL -Message "Accès à $Organization impossible")
+  Write-Host (Format-CcAuditStatusLine -Status FAIL -Message "Accès à $Organization impossible")
   Write-Host "          -> Vérifier le compte utilisé par az login et ses droits sur $Organization."
   exit 3
 }
-Write-Host (Format-SddIaStatusLine -Status OK -Message "Accès à $Organization : $($projects.Count) projets visibles")
+Write-Host (Format-CcAuditStatusLine -Status OK -Message "Accès à $Organization : $($projects.Count) projets visibles")
 exit 0

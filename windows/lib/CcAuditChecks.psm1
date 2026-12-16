@@ -1,71 +1,71 @@
 ﻿# Contrôles des prérequis d'un poste Windows pour Azure DevOps.
 # Les fonctions Test-* reçoivent la mesure en paramètre (testables) ; les collecteurs Get-* interrogent le poste.
 
-function New-SddIaResult {
+function New-CcAuditResult {
   param([string]$Name, [string]$Status, [string]$Message, [string]$Remedy = '')
   [pscustomobject]@{ Name = $Name; Status = $Status; Message = $Message; Remedy = $Remedy }
 }
 
-function Test-SddIaWindowsBuild {
+function Test-CcAuditWindowsBuild {
   param([Parameter(Mandatory)][int]$Build)
-  if ($Build -ge 17763) { New-SddIaResult 'Windows' 'OK' "Windows build $Build" }
-  else { New-SddIaResult 'Windows' 'FAIL' "Windows build $Build : 17763 (1809) minimum requis" 'Mettre à jour Windows, puis relancer.' }
+  if ($Build -ge 17763) { New-CcAuditResult 'Windows' 'OK' "Windows build $Build" }
+  else { New-CcAuditResult 'Windows' 'FAIL' "Windows build $Build : 17763 (1809) minimum requis" 'Mettre à jour Windows, puis relancer.' }
 }
 
-function Test-SddIaWinget {
+function Test-CcAuditWinget {
   param([AllowNull()][AllowEmptyString()][string]$Version)
   if ([string]::IsNullOrWhiteSpace($Version)) {
-    New-SddIaResult 'winget' 'FAIL' 'winget introuvable' 'Installer "App Installer" depuis le Microsoft Store, puis relancer.'
-  } else { New-SddIaResult 'winget' 'OK' "winget $Version" }
+    New-CcAuditResult 'winget' 'FAIL' 'winget introuvable' 'Installer "App Installer" depuis le Microsoft Store, puis relancer.'
+  } else { New-CcAuditResult 'winget' 'OK' "winget $Version" }
 }
 
-function Test-SddIaExecutionPolicy {
+function Test-CcAuditExecutionPolicy {
   param([Parameter(Mandatory)][string]$MachinePolicy, [Parameter(Mandatory)][string]$UserPolicy)
   $blocking = @('Restricted', 'AllSigned')
   $bad = @()
   if ($blocking -contains $MachinePolicy) { $bad += "MachinePolicy=$MachinePolicy" }
   if ($blocking -contains $UserPolicy) { $bad += "UserPolicy=$UserPolicy" }
   if ($bad.Count) {
-    New-SddIaResult 'ExecutionPolicy' 'FAIL' ("Politique d'exécution imposée par GPO : " + ($bad -join ', ')) 'Demander au support informatique d''autoriser les scripts (RemoteSigned).'
-  } else { New-SddIaResult 'ExecutionPolicy' 'OK' "Politique d'exécution : aucune GPO bloquante" }
+    New-CcAuditResult 'ExecutionPolicy' 'FAIL' ("Politique d'exécution imposée par GPO : " + ($bad -join ', ')) 'Demander au support informatique d''autoriser les scripts (RemoteSigned).'
+  } else { New-CcAuditResult 'ExecutionPolicy' 'OK' "Politique d'exécution : aucune GPO bloquante" }
 }
 
-function Test-SddIaNetwork {
+function Test-CcAuditNetwork {
   param([Parameter(Mandatory)][hashtable]$Results)
   $down = @($Results.Keys | Where-Object { -not $Results[$_] } | Sort-Object)
   if ($down.Count) {
-    New-SddIaResult 'Réseau' 'FAIL' ('Réseau : injoignable(s) ' + ($down -join ', ')) 'Vérifier la connexion, le proxy ou le VPN, puis relancer.'
-  } else { New-SddIaResult 'Réseau' 'OK' ('Réseau : ' + (($Results.Keys | Sort-Object) -join ', ')) }
+    New-CcAuditResult 'Réseau' 'FAIL' ('Réseau : injoignable(s) ' + ($down -join ', ')) 'Vérifier la connexion, le proxy ou le VPN, puis relancer.'
+  } else { New-CcAuditResult 'Réseau' 'OK' ('Réseau : ' + (($Results.Keys | Sort-Object) -join ', ')) }
 }
 
-function Test-SddIaEntraJoin {
+function Test-CcAuditEntraJoin {
   param([AllowNull()][string[]]$DsregOutput)
   $joined = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdJoined\s*:\s*YES\s*$' }).Count -gt 0
   $prt    = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdPrt\s*:\s*YES\s*$' }).Count -gt 0
-  if ($joined -and $prt) { New-SddIaResult 'EntraID' 'OK' 'Poste joint à Entra ID' }
-  else { New-SddIaResult 'EntraID' 'FAIL' "Poste non joint à Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte de l''entreprise, puis relancer.' }
+  if ($joined -and $prt) { New-CcAuditResult 'EntraID' 'OK' 'Poste joint à Entra ID' }
+  else { New-CcAuditResult 'EntraID' 'FAIL' "Poste non joint à Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte de l''entreprise, puis relancer.' }
 }
 
-function Test-SddIaAdmin {
+function Test-CcAuditAdmin {
   param([Parameter(Mandatory)][bool]$IsAdmin)
-  if ($IsAdmin) { New-SddIaResult 'Admin' 'OK' 'Droits administrateur présents' }
-  else { New-SddIaResult 'Admin' 'WARN' "Droits administrateur absents : élévation demandée à l'installation" }
+  if ($IsAdmin) { New-CcAuditResult 'Admin' 'OK' 'Droits administrateur présents' }
+  else { New-CcAuditResult 'Admin' 'WARN' "Droits administrateur absents : élévation demandée à l'installation" }
 }
 
-function Test-SddIaDiskSpace {
+function Test-CcAuditDiskSpace {
   param([Parameter(Mandatory)][long]$FreeBytes)
   $go = [math]::Floor($FreeBytes / 1GB)
-  if ($FreeBytes -ge 2GB) { New-SddIaResult 'Disque' 'OK' "Espace disque : $go Go libres" }
-  else { New-SddIaResult 'Disque' 'WARN' "Espace disque : $go Go libres, 2 Go conseillés" }
+  if ($FreeBytes -ge 2GB) { New-CcAuditResult 'Disque' 'OK' "Espace disque : $go Go libres" }
+  else { New-CcAuditResult 'Disque' 'WARN' "Espace disque : $go Go libres, 2 Go conseillés" }
 }
 
-function Test-SddIaTool {
+function Test-CcAuditTool {
   param([Parameter(Mandatory)][string]$Name, [AllowNull()][AllowEmptyString()][string]$Version)
-  if ([string]::IsNullOrWhiteSpace($Version)) { New-SddIaResult $Name 'INFO' "$Name absent : sera installé" }
-  else { New-SddIaResult $Name 'INFO' "$Name $Version déjà installé : étape sautée" }
+  if ([string]::IsNullOrWhiteSpace($Version)) { New-CcAuditResult $Name 'INFO' "$Name absent : sera installé" }
+  else { New-CcAuditResult $Name 'INFO' "$Name $Version déjà installé : étape sautée" }
 }
 
-function Get-SddIaSummary {
+function Get-CcAuditSummary {
   param([Parameter(Mandatory)][object[]]$Results)
   $count = { param($s) @($Results | Where-Object { $_.Status -eq $s }).Count }
   [pscustomobject]@{ Ok = (& $count 'OK'); Warn = (& $count 'WARN'); Fail = (& $count 'FAIL'); Info = (& $count 'INFO') }
@@ -73,13 +73,13 @@ function Get-SddIaSummary {
 
 # --- Collecteurs ---
 
-function Get-SddIaWindowsBuild { [Environment]::OSVersion.Version.Build }
+function Get-CcAuditWindowsBuild { [Environment]::OSVersion.Version.Build }
 
-function Get-SddIaWingetVersion {
+function Get-CcAuditWingetVersion {
   if (Get-Command winget -ErrorAction SilentlyContinue) { (& winget --version 2>$null | Select-Object -First 1) } else { $null }
 }
 
-function Test-SddIaHostReachable {
+function Test-CcAuditHostReachable {
   param([Parameter(Mandatory)][string]$HostName, [int]$TimeoutMs = 3000)
   $client = New-Object System.Net.Sockets.TcpClient
   try {
@@ -88,16 +88,16 @@ function Test-SddIaHostReachable {
   } catch { $false } finally { $client.Dispose() }
 }
 
-function Get-SddIaIsAdmin {
+function Get-CcAuditIsAdmin {
   $id = [Security.Principal.WindowsIdentity]::GetCurrent()
   (New-Object Security.Principal.WindowsPrincipal $id).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-function Get-SddIaFreeBytes {
+function Get-CcAuditFreeBytes {
   [long](Get-PSDrive -Name $env:SystemDrive.TrimEnd(':')).Free
 }
 
-function Get-SddIaToolVersion {
+function Get-CcAuditToolVersion {
   param([Parameter(Mandatory)][ValidateSet('git', 'az', 'node')][string]$Command)
   if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { return $null }
   try {
@@ -111,6 +111,6 @@ function Get-SddIaToolVersion {
   } catch { $null }
 }
 
-Export-ModuleMember -Function Test-SddIaWindowsBuild, Test-SddIaWinget, Test-SddIaExecutionPolicy, Test-SddIaNetwork,
-  Test-SddIaEntraJoin, Test-SddIaAdmin, Test-SddIaDiskSpace, Test-SddIaTool, Get-SddIaSummary,
-  Get-SddIaWindowsBuild, Get-SddIaWingetVersion, Test-SddIaHostReachable, Get-SddIaIsAdmin, Get-SddIaFreeBytes, Get-SddIaToolVersion
+Export-ModuleMember -Function Test-CcAuditWindowsBuild, Test-CcAuditWinget, Test-CcAuditExecutionPolicy, Test-CcAuditNetwork,
+  Test-CcAuditEntraJoin, Test-CcAuditAdmin, Test-CcAuditDiskSpace, Test-CcAuditTool, Get-CcAuditSummary,
+  Get-CcAuditWindowsBuild, Get-CcAuditWingetVersion, Test-CcAuditHostReachable, Get-CcAuditIsAdmin, Get-CcAuditFreeBytes, Get-CcAuditToolVersion

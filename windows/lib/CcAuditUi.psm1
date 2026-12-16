@@ -1,27 +1,27 @@
-﻿# Affichage commun aux scripts SDD-IA : bannière, lignes de statut, barres de progression en damier.
+﻿# Affichage commun aux scripts CC Audit : bannière, lignes de statut, barres de progression en damier.
 
 $script:Filled = '▒'
 $script:Empty  = '·'
 $script:LabelWidth = 22
 
-function Get-SddIaBanner {
+function Get-CcAuditBanner {
   param([Parameter(Mandatory)][string]$Version)
   $rule = '=' * 78
   $subtitle = '  Windows'
   $tag = "v$Version"
   @(
     $rule
-    ' ___  ___   ___        ___    _               _    _   _  ___   ___  _____'
-    '/ __||   \ |   \  ___ |_ _|  /_\     ___     /_\  | | | ||   \ |_ _||_   _|'
-    '\__ \| |) || |) ||___| | |  / _ \   |___|   / _ \ | |_| || |) | | |   | |'
-    '|___/|___/ |___/      |___|/_/ \_\         /_/ \_\ \___/ |___/ |___|  |_|'
+    '  ___   ___       _    _   _  ___   ___  _____'
+    ' / __| / __|     /_\  | | | ||   \ |_ _||_   _|'
+    '| (__ | (__     / _ \ | |_| || |) | | |   | |'
+    ' \___| \___|   /_/ \_\ \___/ |___/ |___|  |_|'
     ''
     $subtitle + (' ' * [math]::Max(1, 78 - $subtitle.Length - $tag.Length)) + $tag
     $rule
   )
 }
 
-function Format-SddIaProgressBar {
+function Format-CcAuditProgressBar {
   param(
     [Parameter(Mandatory)][int]$Done,
     [Parameter(Mandatory)][int]$Total,
@@ -36,7 +36,7 @@ function Format-SddIaProgressBar {
   '[' + ($script:Filled * $cells) + ($script:Empty * ($Width - $cells)) + '] ' + ('{0,3}%' -f $pct)
 }
 
-function Format-SddIaStatusLine {
+function Format-CcAuditStatusLine {
   param(
     [Parameter(Mandatory)][ValidateSet('OK', 'WARN', 'FAIL', 'INFO')][string]$Status,
     [Parameter(Mandatory)][AllowEmptyString()][string]$Message
@@ -44,7 +44,7 @@ function Format-SddIaStatusLine {
   '  ' + ("[$Status]").PadRight(8) + $Message
 }
 
-function Format-SddIaStepLine {
+function Format-CcAuditStepLine {
   param(
     [Parameter(Mandatory)][string]$Label,
     [Parameter(Mandatory)][int]$Done,
@@ -52,19 +52,19 @@ function Format-SddIaStepLine {
     [AllowEmptyString()][string]$Note = ''
   )
   $head = ($Label + ' ').PadRight($script:LabelWidth, '.')
-  ('  ' + $head + ' ' + (Format-SddIaProgressBar -Done $Done -Total $Total) + '   ' + $Note).TrimEnd()
+  ('  ' + $head + ' ' + (Format-CcAuditProgressBar -Done $Done -Total $Total) + '   ' + $Note).TrimEnd()
 }
 
-function Write-SddIaStepProgress {
+function Write-CcAuditStepProgress {
   param(
     [Parameter(Mandatory)][string]$Label,
     [Parameter(Mandatory)][int]$Done,
     [Parameter(Mandatory)][int]$Total,
     [AllowEmptyString()][string]$Note = ''
   )
-  $line = Format-SddIaStepLine -Label $Label -Done $Done -Total $Total -Note $Note
+  $line = Format-CcAuditStepLine -Label $Label -Done $Done -Total $Total -Note $Note
   Write-Host ("`r" + $line.PadRight(100)) -NoNewline
   if ($Done -ge $Total) { Write-Host '' }
 }
 
-Export-ModuleMember -Function Get-SddIaBanner, Format-SddIaProgressBar, Format-SddIaStatusLine, Format-SddIaStepLine, Write-SddIaStepProgress
+Export-ModuleMember -Function Get-CcAuditBanner, Format-CcAuditProgressBar, Format-CcAuditStatusLine, Format-CcAuditStepLine, Write-CcAuditStepProgress

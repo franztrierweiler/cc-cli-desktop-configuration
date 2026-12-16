@@ -4,8 +4,8 @@
 param([Parameter(Mandatory)][string]$Organization)
 
 $ErrorActionPreference = 'Stop'
-Import-Module "$PSScriptRoot\lib\SddIaUi.psm1" -Force
-Import-Module "$PSScriptRoot\lib\SddIaChecks.psm1" -Force
+Import-Module "$PSScriptRoot\lib\CcAuditUi.psm1" -Force
+Import-Module "$PSScriptRoot\lib\CcAuditChecks.psm1" -Force
 
 $Tools = @(
   @{ Label = 'Git';         Id = 'Git.Git';            Command = 'git' }
@@ -13,41 +13,41 @@ $Tools = @(
   @{ Label = 'Node.js LTS'; Id = 'OpenJS.NodeJS.LTS';  Command = 'node' }
 )
 
-function Update-SddIaSessionPath {
+function Update-CcAuditSessionPath {
   $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
 }
 
-function Stop-SddIaStep {
+function Stop-CcAuditStep {
   param([string]$Label, [string]$Message)
   Write-Host ''
-  Write-Host (Format-SddIaStatusLine -Status FAIL -Message "$Label : $Message")
+  Write-Host (Format-CcAuditStatusLine -Status FAIL -Message "$Label : $Message")
   exit 2
 }
 
 foreach ($tool in $Tools) {
-  Write-SddIaStepProgress -Label $tool.Label -Done 0 -Total 3 -Note 'détection'
-  $version = Get-SddIaToolVersion -Command $tool.Command
+  Write-CcAuditStepProgress -Label $tool.Label -Done 0 -Total 3 -Note 'détection'
+  $version = Get-CcAuditToolVersion -Command $tool.Command
   if ($version) {
-    Write-SddIaStepProgress -Label $tool.Label -Done 3 -Total 3 -Note 'déjà présent'
+    Write-CcAuditStepProgress -Label $tool.Label -Done 3 -Total 3 -Note 'déjà présent'
     continue
   }
-  Write-SddIaStepProgress -Label $tool.Label -Done 1 -Total 3 -Note 'installation'
+  Write-CcAuditStepProgress -Label $tool.Label -Done 1 -Total 3 -Note 'installation'
   & winget install --id $tool.Id --exact --silent --accept-package-agreements --accept-source-agreements | Out-Null
-  if ($LASTEXITCODE -ne 0) { Stop-SddIaStep $tool.Label "winget install $($tool.Id) a échoué (code $LASTEXITCODE)" }
-  Update-SddIaSessionPath
-  Write-SddIaStepProgress -Label $tool.Label -Done 2 -Total 3 -Note 'vérification'
-  $version = Get-SddIaToolVersion -Command $tool.Command
-  if (-not $version) { Stop-SddIaStep $tool.Label "$($tool.Command) introuvable après installation" }
-  Write-SddIaStepProgress -Label $tool.Label -Done 3 -Total 3 -Note $version
+  if ($LASTEXITCODE -ne 0) { Stop-CcAuditStep $tool.Label "winget install $($tool.Id) a échoué (code $LASTEXITCODE)" }
+  Update-CcAuditSessionPath
+  Write-CcAuditStepProgress -Label $tool.Label -Done 2 -Total 3 -Note 'vérification'
+  $version = Get-CcAuditToolVersion -Command $tool.Command
+  if (-not $version) { Stop-CcAuditStep $tool.Label "$($tool.Command) introuvable après installation" }
+  Write-CcAuditStepProgress -Label $tool.Label -Done 3 -Total 3 -Note $version
 }
 
 $label = 'Extension devops'
-Write-SddIaStepProgress -Label $label -Done 0 -Total 2 -Note 'ajout de l''extension'
+Write-CcAuditStepProgress -Label $label -Done 0 -Total 2 -Note 'ajout de l''extension'
 & az extension add --name azure-devops --only-show-errors 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-SddIaStep $label 'az extension add --name azure-devops a échoué' }
-Write-SddIaStepProgress -Label $label -Done 1 -Total 2 -Note 'configuration de l''organisation'
+if ($LASTEXITCODE -ne 0) { Stop-CcAuditStep $label 'az extension add --name azure-devops a échoué' }
+Write-CcAuditStepProgress -Label $label -Done 1 -Total 2 -Note 'configuration de l''organisation'
 & az devops configure --defaults "organization=https://dev.azure.com/$Organization" 2>&1 | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-SddIaStep $label 'az devops configure a échoué' }
+if ($LASTEXITCODE -ne 0) { Stop-CcAuditStep $label 'az devops configure a échoué' }
 $ext = (& az extension show --name azure-devops --query version -o tsv 2>$null)
-Write-SddIaStepProgress -Label $label -Done 2 -Total 2 -Note $ext
+Write-CcAuditStepProgress -Label $label -Done 2 -Total 2 -Note $ext
 exit 0

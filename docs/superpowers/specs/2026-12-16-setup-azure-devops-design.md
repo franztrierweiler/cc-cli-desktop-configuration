@@ -38,7 +38,7 @@ Git n'est pas encore installé quand on récupère les scripts. Le dépôt est p
 powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
 ```
 
-Il force TLS 1.2, télécharge `https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip`, l'extrait dans `%TEMP%`, débloque les fichiers (`Unblock-File`) et lance `setup-azure-devops.ps1` avec `-ExecutionPolicy Bypass`. La variable d'environnement `SDDIA_CHECKONLY=1` transmet `-CheckOnly`, puisque `irm | iex` n'accepte pas d'argument.
+Il force TLS 1.2, télécharge `https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip`, l'extrait dans `%TEMP%`, débloque les fichiers (`Unblock-File`) et lance `setup-azure-devops.ps1` avec `-ExecutionPolicy Bypass`. La variable d'environnement `CCAUDIT_CHECKONLY=1` transmet `-CheckOnly`, puisque `irm | iex` n'accepte pas d'argument.
 
 Solution de secours, si un proxy bloque `irm` : télécharger l'archive ZIP depuis la page GitHub, l'extraire, puis lancer `windows\setup-azure-devops.ps1`. Le README décrit cette procédure.
 
@@ -66,7 +66,7 @@ Alternative écartée : un seul script monolithique. Elle a été écartée parc
 
 ## Affichage
 
-- Bannière ASCII « SDD-IA - AUDIT » (police figlet « small »), suivie d'un sous-titre et de la version. Dans le README, la même bannière illustre le script chapeau, dans la section Windows, avec la ligne à coller dans PowerShell.
+- Bannière ASCII « CC AUDIT » (police figlet « small »), suivie d'un sous-titre et de la version. Dans le README, la même bannière illustre le script chapeau, dans la section Windows, avec la ligne à coller dans PowerShell.
 - Préfixes `[OK]`, `[WARN]`, `[FAIL]` et `[INFO]` pour chaque contrôle.
 - Barre de progression de 30 cases, avec la partie remplie en damier `▒` et la partie restante en `·`, suivie du pourcentage et d'un libellé :
 
