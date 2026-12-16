@@ -58,11 +58,13 @@ Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 �
 
 #### Lancement sur un poste sans Git
 
-Ouvrir PowerShell, puis coller cette ligne :
+Ouvrir PowerShell (Windows PowerShell 5.1 ou PowerShell 7), puis coller cette ligne :
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
+irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex
 ```
+
+Tout s'exécute dans la fenêtre ouverte, sans lancer de nouveau processus `powershell.exe` : certains postes l'interdisent (« Accès refusé »).
 
 Cette ligne télécharge l'archive du dépôt dans `%TEMP%\cc-audit-setup` et lance le script chapeau. Git n'est pas nécessaire, puisque le dépôt est public.
 
@@ -75,7 +77,7 @@ $env:CCAUDIT_CHECKONLY='1'; irm https://raw.githubusercontent.com/franztrierweil
 **Solution de secours**, si un proxy bloque le téléchargement : télécharger l'archive https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip, l'extraire, puis lancer depuis le dossier extrait :
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\setup-azure-devops.ps1
+Set-ExecutionPolicy -Scope Process Bypass -Force; .\windows\setup-azure-devops.ps1
 ```
 
 #### Lancement depuis un clone du dépôt

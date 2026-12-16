@@ -81,7 +81,8 @@ while (-not (Test-CcAuditMarketplaceUrl -Url $MarketplaceUrl)) {
 # --- [2/5] Installation des outils ---
 Write-Host ''
 Write-Host '[2/5] Installation des outils'
-& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install-outils-azure-devops.ps1" -Organization $Organization
+# Sous-scripts exécutés dans le processus courant : certains postes interdisent de lancer powershell.exe.
+& "$PSScriptRoot\install-outils-azure-devops.ps1" -Organization $Organization
 if ($LASTEXITCODE -ne 0) {
   Exit-CcAuditFailure -Code $LASTEXITCODE -Step 'Installation des outils' -Remedy 'Corriger la cause indiquée par la ligne [FAIL] ci-dessus, puis relancer.'
 }
@@ -89,7 +90,7 @@ if ($LASTEXITCODE -ne 0) {
 # --- [3/5] Configuration de Git ---
 Write-Host ''
 Write-Host '[3/5] Configuration de Git'
-& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\configure-git-azure-devops.ps1" -Organization $Organization
+& "$PSScriptRoot\configure-git-azure-devops.ps1" -Organization $Organization
 
 # --- [4/5] Connexion et test d'accès ---
 Write-Host ''
@@ -105,7 +106,7 @@ Write-Host (Format-CcAuditStatusLine -Status OK -Message "Accès à $Organizatio
 # --- [5/5] Marketplace de plugins ---
 Write-Host ''
 Write-Host '[5/5] Marketplace de plugins'
-& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install-marketplace.ps1" -Url $MarketplaceUrl
+& "$PSScriptRoot\install-marketplace.ps1" -Url $MarketplaceUrl
 if ($LASTEXITCODE -ne 0) {
   Exit-CcAuditFailure -Code 5 -Step 'Marketplace de plugins' -Remedy 'Vérifier l''URL et l''accès Git au dépôt de la marketplace, puis relancer.'
 }
