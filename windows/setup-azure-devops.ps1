@@ -95,7 +95,9 @@ Write-Host '[3/5] Configuration de Git'
 # --- [4/5] Connexion et test d'accès ---
 Write-Host ''
 Write-Host "[4/5] Connexion et test d'accès"
-& az login --only-show-errors | Out-Null
+# --allow-no-subscriptions : un compte Azure DevOps n'a souvent aucun abonnement Azure ;
+# sans cette option, az login échoue (« No subscriptions found ») et n'ouvre aucune session.
+& az login --allow-no-subscriptions --only-show-errors | Out-Null
 $projects = @(& az devops project list --query 'value[].name' -o tsv 2>$null)
 if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) {
   Write-Host (Format-CcAuditStatusLine -Status FAIL -Message "Accès à $Organization impossible")
