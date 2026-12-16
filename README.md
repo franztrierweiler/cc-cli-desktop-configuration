@@ -91,6 +91,7 @@ Set-ExecutionPolicy -Scope Process Bypass -Force; .\windows\setup-azure-devops.p
 ```powershell
 .\windows\setup-azure-devops.ps1              # parcours complet (code d'installation demandé)
 .\windows\setup-azure-devops.ps1 -CheckOnly   # contrôles seuls
+.\windows\setup-azure-devops.ps1 -DryRun      # simulation : contrôles et code, puis affichage des actions sans les exécuter
 ```
 
 ### `windows/install-outils-azure-devops.ps1`

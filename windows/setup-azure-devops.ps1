@@ -3,9 +3,11 @@
 # Le code d'installation, demandé au début, déchiffre l'organisation Azure DevOps et l'URL de la marketplace.
 # -Organization, -MarketplaceUrl : remplacent les valeurs déchiffrées (le code n'est alors plus demandé).
 # -CheckOnly : contrôles seuls, sans rien installer.
+# -DryRun : contrôles et code d'installation, puis affichage de ce que feraient les phases 2 à 5, sans rien exécuter.
+# -InstallCode : code d'installation fourni sans saisie (tests) ; sinon il est demandé.
 # Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 5 échec de la marketplace, 6 code d'installation incorrect.
 
-param([string]$Organization, [string]$MarketplaceUrl, [switch]$CheckOnly)
+param([string]$Organization, [string]$MarketplaceUrl, [string]$InstallCode, [switch]$CheckOnly, [switch]$DryRun)
 
 Import-Module "$PSScriptRoot\lib\CcAuditUi.psm1" -Force
 Import-Module "$PSScriptRoot\lib\CcAuditChecks.psm1" -Force
@@ -38,10 +40,13 @@ Write-Host ''
 # --- Code d'installation : déchiffre l'organisation et l'URL de la marketplace ---
 if (-not $CheckOnly -and (-not $Organization -or -not $MarketplaceUrl)) {
   for ($attempt = 1; $attempt -le 3; $attempt++) {
-    $secure = Read-Host "Code d'installation" -AsSecureString
-    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-    try { $code = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
-    finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    if ($InstallCode) { $code = $InstallCode; $InstallCode = $null; $attempt = 3 }
+    else {
+      $secure = Read-Host "Code d'installation" -AsSecureString
+      $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+      try { $code = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
+      finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+    }
     $org = Unprotect-CcAuditText -Payload $EncryptedOrganization -Code $code
     $url = Unprotect-CcAuditText -Payload $EncryptedMarketplace -Code $code
     $code = $null
@@ -96,6 +101,33 @@ if ($s.Fail -gt 0) {
 Write-Host ('  ' + (Format-CcAuditProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
 if ($CheckOnly) {
   Exit-CcAudit -Code 0 -Title 'CONTRÔLES RÉUSSIS' -Details @("Mode contrôle seul : rien n'a été installé.")
+}
+
+if ($DryRun) {
+  $plan = [ordered]@{
+    '[2/5] Installation des outils' = @(
+      'winget install Git.Git, Microsoft.AzureCLI, OpenJS.NodeJS.LTS, Anthropic.ClaudeCode (outils absents seulement)'
+      'az extension add --name azure-devops'
+      "az devops configure --defaults organization=https://dev.azure.com/$Organization")
+    '[3/5] Configuration de Git' = @(
+      'git config --global credential.msauthUseBroker true (session Windows)'
+      "git credential-manager erase (identifiant enregistré pour $Organization)")
+    "[4/5] Connexion et test d'accès" = @(
+      'az login --allow-no-subscriptions'
+      'az devops project list')
+    '[5/5] Marketplace de plugins' = @(
+      "claude plugin marketplace add $MarketplaceUrl"
+      'claude plugin install <plugin>@<marketplace> -y (chaque plugin)')
+  }
+  foreach ($phase in $plan.Keys) {
+    Write-Host ''
+    Write-Host $phase
+    foreach ($action in $plan[$phase]) { Write-Host (Format-CcAuditStatusLine -Status INFO -Message "à exécuter : $action") }
+  }
+  Exit-CcAudit -Code 0 -Title 'SIMULATION TERMINÉE' -Details @(
+    "Organisation : https://dev.azure.com/$Organization"
+    "Marketplace : $MarketplaceUrl"
+    "Mode simulation : rien n'a été installé ni modifié.")
 }
 
 # --- [2/5] Installation des outils ---
