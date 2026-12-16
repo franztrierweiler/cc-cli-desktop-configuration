@@ -9,5 +9,6 @@ Tout outil ou script doit fonctionner sur les deux systèmes, ou être fourni en
 
 ## État actuel
 
-Le dépôt ne contient encore que `README.md` : aucune commande de build, de lint ou de test, aucune architecture établie.
-Compléter ce fichier dès que les premiers outils ou fichiers de configuration sont ajoutés.
+Scripts PowerShell sous `windows/` (Windows PowerShell 5.1) ; modules partagés dans `windows/lib/`.
+Les fichiers `.ps1` et `.psm1` sont enregistrés en UTF-8 avec BOM, pour que les accents et les caractères `▒` `·` s'affichent dans PowerShell 5.1.
+Tests (Pester 3.4, fourni avec Windows) : `powershell -NoProfile -Command "Invoke-Pester windows/tests"`.

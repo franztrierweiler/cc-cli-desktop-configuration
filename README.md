@@ -15,10 +15,68 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 ├── linux/        Fichiers propres à Linux
 ├── macos/        Fichiers propres à macOS
 └── windows/      Fichiers propres à Windows
-    └── configure-git-azure-devops.ps1
+    ├── bootstrap.ps1                    Amorçage sans Git, depuis GitHub
+    ├── setup-azure-devops.ps1           Script chapeau
+    ├── install-outils-azure-devops.ps1  Installation de Git, Azure CLI et Node.js
+    ├── configure-git-azure-devops.ps1   Authentification Git à Azure DevOps
+    ├── lib/                             Modules d'affichage et de contrôles
+    └── tests/                           Tests Pester
 ```
 
-## Fichiers
+## Windows
+
+### Préparer un poste pour Azure DevOps : `windows/setup-azure-devops.ps1`
+
+```
+ ___  ___   ___        ___    _               _    _   _  ___   ___  _____
+/ __||   \ |   \  ___ |_ _|  /_\     ___     /_\  | | | ||   \ |_ _||_   _|
+\__ \| |) || |) ||___| | |  / _ \   |___|   / _ \ | |_| || |) | | |   | |
+|___/|___/ |___/      |___|/_/ \_\         /_/ \_\ \___/ |___/ |___|  |_|
+```
+
+Prépare le poste pour que Claude Code importe les plugins de la marketplace <entreprise> et que ces plugins créent des tickets dans Azure DevOps.
+
+Le script se déroule en quatre phases, chacune avec sa barre de progression :
+
+1. **Vérification des prérequis** : version de Windows, `winget`, politique d'exécution imposée par GPO, accès réseau, jonction à Entra ID, droits administrateur, espace disque et outils déjà installés. Un échec bloquant arrête le script.
+2. **Installation des outils** : Git, Azure CLI avec l'extension `azure-devops` et Node.js LTS, par `winget`. Un outil déjà présent n'est pas réinstallé.
+3. **Configuration de Git** : appel de `configure-git-azure-devops.ps1`.
+4. **Connexion et test d'accès** : `az login`, puis lecture des projets de l'organisation `<organisation>`.
+
+Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage).
+
+#### Lancement sur un poste sans Git
+
+Ouvrir PowerShell, puis coller cette ligne :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
+```
+
+Cette ligne télécharge l'archive du dépôt dans `%TEMP%\sddia-setup` et lance le script chapeau. Git n'est pas nécessaire, puisque le dépôt est public.
+
+Pour faire les contrôles seuls, sans rien installer :
+
+```powershell
+$env:SDDIA_CHECKONLY='1'; irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex
+```
+
+**Solution de secours**, si un proxy bloque le téléchargement : télécharger l'archive https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip, l'extraire, puis lancer depuis le dossier extrait :
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\setup-azure-devops.ps1
+```
+
+#### Lancement depuis un clone du dépôt
+
+```powershell
+.\windows\setup-azure-devops.ps1              # parcours complet
+.\windows\setup-azure-devops.ps1 -CheckOnly   # contrôles seuls
+```
+
+### `windows/install-outils-azure-devops.ps1`
+
+Installe Git, Azure CLI et Node.js LTS par `winget`, ajoute l'extension `azure-devops` et définit `https://dev.azure.com/<organisation>` comme organisation par défaut. Appelé par le script chapeau, il peut aussi être lancé seul.
 
 ### `windows/configure-git-azure-devops.ps1`
 
@@ -30,4 +88,10 @@ Exécution, depuis PowerShell :
 
 ```powershell
 .\windows\configure-git-azure-devops.ps1
+```
+
+### Tests
+
+```powershell
+powershell -NoProfile -Command "Invoke-Pester windows/tests"
 ```
