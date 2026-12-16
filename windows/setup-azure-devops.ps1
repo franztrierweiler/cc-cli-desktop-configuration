@@ -1,0 +1,73 @@
+﻿# Script chapeau : contrôle le poste, installe les outils, configure Git et teste l'accès à Azure DevOps.
+# -CheckOnly : contrôles seuls, sans rien installer.
+# Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès.
+
+param([switch]$CheckOnly)
+
+Import-Module "$PSScriptRoot\lib\SddIaUi.psm1" -Force
+Import-Module "$PSScriptRoot\lib\SddIaChecks.psm1" -Force
+
+$Hosts = @('dev.azure.com', 'login.microsoftonline.com', 'cdn.winget.microsoft.com', 'github.com')
+
+Get-SddIaBanner -Version '1.0.0' | ForEach-Object { Write-Host $_ }
+Write-Host ''
+
+# --- [1/4] Vérification des prérequis ---
+Write-Host '[1/4] Vérification des prérequis'
+$checks = @(
+  { Test-SddIaWindowsBuild -Build (Get-SddIaWindowsBuild) }
+  { Test-SddIaWinget -Version (Get-SddIaWingetVersion) }
+  { Test-SddIaExecutionPolicy -MachinePolicy (Get-ExecutionPolicy -Scope MachinePolicy) -UserPolicy (Get-ExecutionPolicy -Scope UserPolicy) }
+  { $r = @{}; foreach ($h in $Hosts) { $r[$h] = Test-SddIaHostReachable -HostName $h }; Test-SddIaNetwork -Results $r }
+  { Test-SddIaEntraJoin -DsregOutput (& dsregcmd /status 2>$null) }
+  { Test-SddIaAdmin -IsAdmin (Get-SddIaIsAdmin) }
+  { Test-SddIaDiskSpace -FreeBytes (Get-SddIaFreeBytes) }
+  { Test-SddIaTool -Name 'Git' -Version (Get-SddIaToolVersion -Command git) }
+  { Test-SddIaTool -Name 'Azure CLI' -Version (Get-SddIaToolVersion -Command az) }
+  { Test-SddIaTool -Name 'Node.js' -Version (Get-SddIaToolVersion -Command node) }
+)
+$results = @()
+$i = 0
+foreach ($check in $checks) {
+  $i++
+  $r = & $check
+  $results += $r
+  Write-Host ("`r" + (' ' * 100) + "`r") -NoNewline
+  Write-Host (Format-SddIaStatusLine -Status $r.Status -Message $r.Message)
+  if ($r.Remedy -and $r.Status -eq 'FAIL') { Write-Host ('          -> ' + $r.Remedy) }
+  if ($i -lt $checks.Count) { Write-Host ('  ' + (Format-SddIaProgressBar -Done $i -Total $checks.Count)) -NoNewline }
+}
+$s = Get-SddIaSummary -Results $results
+$plural = { param($n, $word) if ($n -gt 1) { "$n ${word}s" } else { "$n $word" } }
+if ($s.Fail -gt 0) {
+  $failed = $results | Where-Object Status -eq 'FAIL'
+  $firstFail = [array]::IndexOf($results, ($failed | Select-Object -First 1))
+  Write-Host ('  ' + (Format-SddIaProgressBar -Done $firstFail -Total $checks.Count) + '   ARRÊT : ' + (& $plural $s.Fail 'échec') + ' bloquant' + $(if ($s.Fail -gt 1) { 's' }))
+  exit 1
+}
+Write-Host ('  ' + (Format-SddIaProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
+if ($CheckOnly) { exit 0 }
+
+# --- [2/4] Installation des outils ---
+Write-Host ''
+Write-Host '[2/4] Installation des outils'
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install-outils-azure-devops.ps1"
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+# --- [3/4] Configuration de Git ---
+Write-Host ''
+Write-Host '[3/4] Configuration de Git'
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\configure-git-azure-devops.ps1"
+
+# --- [4/4] Connexion et test d'accès ---
+Write-Host ''
+Write-Host "[4/4] Connexion et test d'accès"
+& az login --only-show-errors | Out-Null
+$projects = @(& az devops project list --query 'value[].name' -o tsv 2>$null)
+if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) {
+  Write-Host (Format-SddIaStatusLine -Status FAIL -Message 'Accès à <organisation> impossible')
+  Write-Host '          -> Vérifier le compte utilise par az login et ses droits sur <organisation>.'
+  exit 3
+}
+Write-Host (Format-SddIaStatusLine -Status OK -Message "Accès à <organisation> : $($projects.Count) projets visibles")
+exit 0
