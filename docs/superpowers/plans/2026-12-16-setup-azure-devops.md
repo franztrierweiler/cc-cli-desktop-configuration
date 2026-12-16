@@ -16,10 +16,10 @@
 - Les fichiers qui contiennent `▒` ou `·` sont enregistrés en UTF-8 avec BOM. Les autres le sont aussi, comme `configure-git-azure-devops.ps1`.
 - Barre de progression : 30 cases, partie remplie `▒`, partie restante `·`, entre crochets, suivie du pourcentage sur 4 caractères alignés à droite (`  0%`, ` 50%`, `100%`).
 - Préfixes des contrôles : `[OK]`, `[WARN]`, `[FAIL]` et `[INFO]`, complétés à 8 caractères par des espaces.
-- Bannière en ASCII : « SDD-IA - AUDIT », police figlet « small », 75 colonnes, sous-titre `Poste Windows pour Azure DevOps (<organisation>)` et version `v1.0.0`.
+- Bannière en ASCII : « SDD-IA - AUDIT », police figlet « small », 75 colonnes, sous-titre `Windows` et version `v1.0.0`.
 - Organisation Azure DevOps : `https://dev.azure.com/<organisation>`.
 - Aucun secret dans les scripts.
-- Textes affichés en français sans accents (ASCII), sauf `▒` et `·` dans les barres.
+- Textes affichés en français correctement accentué (fichiers UTF-8 avec BOM).
 
 ## Review Focus
 
@@ -65,8 +65,8 @@ Describe 'Format-SddIaStatusLine' {
 }
 Describe 'Format-SddIaStepLine' {
   It 'aligne le libelle sur 22 caracteres' {
-    Format-SddIaStepLine -Label 'Git' -Done 1 -Total 1 -Note 'deja present' |
-      Should BeExactly ('  Git ' + ('.'*18) + ' [' + ('▒'*30) + '] 100%   deja present')
+    Format-SddIaStepLine -Label 'Git' -Done 1 -Total 1 -Note 'déjà présent' |
+      Should BeExactly ('  Git ' + ('.'*18) + ' [' + ('▒'*30) + '] 100%   déjà présent')
   }
 }
 Describe 'Get-SddIaBanner' {
@@ -296,9 +296,9 @@ git commit -m "Script chapeau de controle et d'installation du poste pour Azure 
 - Produces : un script autonome, sans `Import-Module`, exécutable par `irm <url> | iex`. Il ne doit donc pas dépendre de `$PSScriptRoot`, qui est vide dans ce mode.
 - Constantes : `$ZipUrl = 'https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip'` ; dossier de travail `Join-Path $env:TEMP 'sddia-setup'`, vidé avant extraction ; dossier extrait `cc-cli-desktop-configuration-main`.
 - Déroulé : `[Net.ServicePointManager]::SecurityProtocol` complété avec `Tls12` ; `Invoke-WebRequest -UseBasicParsing -OutFile` ; `Expand-Archive -Force` ; `Get-ChildItem -Recurse | Unblock-File` ; `powershell -NoProfile -ExecutionPolicy Bypass -File <extrait>\windows\setup-azure-devops.ps1`, avec `-CheckOnly` si `$env:SDDIA_CHECKONLY -eq '1'`.
-- Erreurs : un échec du téléchargement affiche `[FAIL] Telechargement impossible`, puis l'URL ZIP et le renvoi au README, avec le code de sortie 4. Le code de sortie de `setup-azure-devops.ps1` est retransmis par `exit`, ou par `$global:LASTEXITCODE` quand le script tourne sous `iex`, pour ne pas fermer la fenêtre de l'utilisateur.
+- Erreurs : un échec du téléchargement affiche `[FAIL] Téléchargement impossible`, puis l'URL ZIP et le renvoi au README, avec le code de sortie 4. Le code de sortie de `setup-azure-devops.ps1` est retransmis par `exit`, ou par `$global:LASTEXITCODE` quand le script tourne sous `iex`, pour ne pas fermer la fenêtre de l'utilisateur.
 
-- [ ] **Step 1: Écrire le script** (UTF-8 avec BOM, ASCII seulement dans les messages)
+- [ ] **Step 1: Écrire le script** (UTF-8 avec BOM, messages accentués)
 
 - [ ] **Step 2: Vérifier depuis le fichier local**
 

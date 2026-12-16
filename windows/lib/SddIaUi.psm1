@@ -7,7 +7,7 @@ $script:LabelWidth = 22
 function Get-SddIaBanner {
   param([Parameter(Mandatory)][string]$Version)
   $rule = '=' * 78
-  $subtitle = '  Poste Windows pour Azure DevOps (<organisation>)'
+  $subtitle = '  Windows'
   $tag = "v$Version"
   @(
     $rule

@@ -17,8 +17,8 @@ Describe 'Format-SddIaStatusLine' {
 
 Describe 'Format-SddIaStepLine' {
   It 'aligne le libelle sur 22 caracteres' {
-    Format-SddIaStepLine -Label 'Git' -Done 1 -Total 1 -Note 'deja present' |
-      Should BeExactly ('  Git ' + ('.'*18) + ' [' + ('▒'*30) + '] 100%   deja present')
+    Format-SddIaStepLine -Label 'Git' -Done 1 -Total 1 -Note 'déjà présent' |
+      Should BeExactly ('  Git ' + ('.'*18) + ' [' + ('▒'*30) + '] 100%   déjà présent')
   }
 }
 

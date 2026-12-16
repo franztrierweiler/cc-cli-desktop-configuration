@@ -9,7 +9,7 @@ function New-SddIaResult {
 function Test-SddIaWindowsBuild {
   param([Parameter(Mandatory)][int]$Build)
   if ($Build -ge 17763) { New-SddIaResult 'Windows' 'OK' "Windows build $Build" }
-  else { New-SddIaResult 'Windows' 'FAIL' "Windows build $Build : 17763 (1809) minimum requis" 'Mettre a jour Windows, puis relancer.' }
+  else { New-SddIaResult 'Windows' 'FAIL' "Windows build $Build : 17763 (1809) minimum requis" 'Mettre à jour Windows, puis relancer.' }
 }
 
 function Test-SddIaWinget {
@@ -26,43 +26,43 @@ function Test-SddIaExecutionPolicy {
   if ($blocking -contains $MachinePolicy) { $bad += "MachinePolicy=$MachinePolicy" }
   if ($blocking -contains $UserPolicy) { $bad += "UserPolicy=$UserPolicy" }
   if ($bad.Count) {
-    New-SddIaResult 'ExecutionPolicy' 'FAIL' ("Politique d'execution imposee par GPO : " + ($bad -join ', ')) 'Demander au support informatique d''autoriser les scripts (RemoteSigned).'
-  } else { New-SddIaResult 'ExecutionPolicy' 'OK' "Politique d'execution : aucune GPO bloquante" }
+    New-SddIaResult 'ExecutionPolicy' 'FAIL' ("Politique d'exécution imposée par GPO : " + ($bad -join ', ')) 'Demander au support informatique d''autoriser les scripts (RemoteSigned).'
+  } else { New-SddIaResult 'ExecutionPolicy' 'OK' "Politique d'exécution : aucune GPO bloquante" }
 }
 
 function Test-SddIaNetwork {
   param([Parameter(Mandatory)][hashtable]$Results)
   $down = @($Results.Keys | Where-Object { -not $Results[$_] } | Sort-Object)
   if ($down.Count) {
-    New-SddIaResult 'Reseau' 'FAIL' ('Reseau : injoignable(s) ' + ($down -join ', ')) 'Verifier la connexion, le proxy ou le VPN, puis relancer.'
-  } else { New-SddIaResult 'Reseau' 'OK' ('Reseau : ' + (($Results.Keys | Sort-Object) -join ', ')) }
+    New-SddIaResult 'Réseau' 'FAIL' ('Réseau : injoignable(s) ' + ($down -join ', ')) 'Vérifier la connexion, le proxy ou le VPN, puis relancer.'
+  } else { New-SddIaResult 'Réseau' 'OK' ('Réseau : ' + (($Results.Keys | Sort-Object) -join ', ')) }
 }
 
 function Test-SddIaEntraJoin {
   param([AllowNull()][string[]]$DsregOutput)
   $joined = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdJoined\s*:\s*YES\s*$' }).Count -gt 0
   $prt    = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdPrt\s*:\s*YES\s*$' }).Count -gt 0
-  if ($joined -and $prt) { New-SddIaResult 'EntraID' 'OK' 'Poste joint a Entra ID' }
-  else { New-SddIaResult 'EntraID' 'FAIL' "Poste non joint a Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte <entreprise>, puis relancer.' }
+  if ($joined -and $prt) { New-SddIaResult 'EntraID' 'OK' 'Poste joint à Entra ID' }
+  else { New-SddIaResult 'EntraID' 'FAIL' "Poste non joint à Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte <entreprise>, puis relancer.' }
 }
 
 function Test-SddIaAdmin {
   param([Parameter(Mandatory)][bool]$IsAdmin)
-  if ($IsAdmin) { New-SddIaResult 'Admin' 'OK' 'Droits administrateur presents' }
-  else { New-SddIaResult 'Admin' 'WARN' "Droits administrateur absents : elevation demandee a l'installation" }
+  if ($IsAdmin) { New-SddIaResult 'Admin' 'OK' 'Droits administrateur présents' }
+  else { New-SddIaResult 'Admin' 'WARN' "Droits administrateur absents : élévation demandée à l'installation" }
 }
 
 function Test-SddIaDiskSpace {
   param([Parameter(Mandatory)][long]$FreeBytes)
   $go = [math]::Floor($FreeBytes / 1GB)
   if ($FreeBytes -ge 2GB) { New-SddIaResult 'Disque' 'OK' "Espace disque : $go Go libres" }
-  else { New-SddIaResult 'Disque' 'WARN' "Espace disque : $go Go libres, 2 Go conseilles" }
+  else { New-SddIaResult 'Disque' 'WARN' "Espace disque : $go Go libres, 2 Go conseillés" }
 }
 
 function Test-SddIaTool {
   param([Parameter(Mandatory)][string]$Name, [AllowNull()][AllowEmptyString()][string]$Version)
-  if ([string]::IsNullOrWhiteSpace($Version)) { New-SddIaResult $Name 'INFO' "$Name absent : sera installe" }
-  else { New-SddIaResult $Name 'INFO' "$Name $Version deja installe : etape sautee" }
+  if ([string]::IsNullOrWhiteSpace($Version)) { New-SddIaResult $Name 'INFO' "$Name absent : sera installé" }
+  else { New-SddIaResult $Name 'INFO' "$Name $Version déjà installé : étape sautée" }
 }
 
 function Get-SddIaSummary {
