@@ -1,5 +1,12 @@
 ﻿# Configure Git Credential Manager pour s'authentifier à Azure DevOps
 # avec la session Windows (Entra ID), sans saisie d'identifiant.
+# -Organization : nom de l'organisation Azure DevOps.
+# -TestRepoUrl  : URL d'un dépôt de l'organisation pour tester l'accès (facultatif).
+
+param(
+  [Parameter(Mandatory)][string]$Organization,
+  [string]$TestRepoUrl
+)
 
 # 0. Vérifier que le poste est joint à Entra ID (les deux doivent afficher YES)
 dsregcmd /status | findstr "AzureAdJoined AzureAdPrt"
@@ -15,7 +22,7 @@ git config --global credential.msauthUseDefaultAccount true
 git config --global credential.azreposCredentialType oauth
 
 # 3. Effacer l'identifiant déjà enregistré
-"protocol=https`nhost=dev.azure.com`npath=<organisation>`n" | git credential-manager erase
+"protocol=https`nhost=dev.azure.com`npath=$Organization`n" | git credential-manager erase
 
 # 4. Tester : la liste des références s'affiche sans demande d'identifiant
-git ls-remote https://dev.azure.com/<organisation>/<projet>/_git/<depot>
+if ($TestRepoUrl) { git ls-remote $TestRepoUrl }

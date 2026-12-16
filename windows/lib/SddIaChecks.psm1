@@ -43,7 +43,7 @@ function Test-SddIaEntraJoin {
   $joined = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdJoined\s*:\s*YES\s*$' }).Count -gt 0
   $prt    = @($DsregOutput | Where-Object { $_ -match '^\s*AzureAdPrt\s*:\s*YES\s*$' }).Count -gt 0
   if ($joined -and $prt) { New-SddIaResult 'EntraID' 'OK' 'Poste joint à Entra ID' }
-  else { New-SddIaResult 'EntraID' 'FAIL' "Poste non joint à Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte <entreprise>, puis relancer.' }
+  else { New-SddIaResult 'EntraID' 'FAIL' "Poste non joint à Entra ID ou session sans jeton (AzureAdJoined=$joined, AzureAdPrt=$prt)" 'Ouvrir la session Windows avec le compte de l''entreprise, puis relancer.' }
 }
 
 function Test-SddIaAdmin {

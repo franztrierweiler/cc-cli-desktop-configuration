@@ -1,8 +1,9 @@
 ﻿# Script chapeau : contrôle le poste, installe les outils, configure Git et teste l'accès à Azure DevOps.
+# -Organization : nom de l'organisation Azure DevOps ; demandé avant l'installation s'il est absent.
 # -CheckOnly : contrôles seuls, sans rien installer.
 # Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès.
 
-param([switch]$CheckOnly)
+param([string]$Organization, [switch]$CheckOnly)
 
 Import-Module "$PSScriptRoot\lib\SddIaUi.psm1" -Force
 Import-Module "$PSScriptRoot\lib\SddIaChecks.psm1" -Force
@@ -48,16 +49,21 @@ if ($s.Fail -gt 0) {
 Write-Host ('  ' + (Format-SddIaProgressBar -Done 1 -Total 1) + '   ' + $s.Ok + ' OK, ' + (& $plural $s.Warn 'avertissement') + ', 0 échec')
 if ($CheckOnly) { exit 0 }
 
+while ([string]::IsNullOrWhiteSpace($Organization)) {
+  Write-Host ''
+  $Organization = (Read-Host "Nom de l'organisation Azure DevOps (https://dev.azure.com/<nom>)").Trim()
+}
+
 # --- [2/4] Installation des outils ---
 Write-Host ''
 Write-Host '[2/4] Installation des outils'
-& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install-outils-azure-devops.ps1"
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\install-outils-azure-devops.ps1" -Organization $Organization
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 # --- [3/4] Configuration de Git ---
 Write-Host ''
 Write-Host '[3/4] Configuration de Git'
-& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\configure-git-azure-devops.ps1"
+& powershell -NoProfile -ExecutionPolicy Bypass -File "$PSScriptRoot\configure-git-azure-devops.ps1" -Organization $Organization
 
 # --- [4/4] Connexion et test d'accès ---
 Write-Host ''
@@ -65,9 +71,9 @@ Write-Host "[4/4] Connexion et test d'accès"
 & az login --only-show-errors | Out-Null
 $projects = @(& az devops project list --query 'value[].name' -o tsv 2>$null)
 if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) {
-  Write-Host (Format-SddIaStatusLine -Status FAIL -Message 'Accès à <organisation> impossible')
-  Write-Host '          -> Vérifier le compte utilise par az login et ses droits sur <organisation>.'
+  Write-Host (Format-SddIaStatusLine -Status FAIL -Message "Accès à $Organization impossible")
+  Write-Host "          -> Vérifier le compte utilisé par az login et ses droits sur $Organization."
   exit 3
 }
-Write-Host (Format-SddIaStatusLine -Status OK -Message "Accès à <organisation> : $($projects.Count) projets visibles")
+Write-Host (Format-SddIaStatusLine -Status OK -Message "Accès à $Organization : $($projects.Count) projets visibles")
 exit 0

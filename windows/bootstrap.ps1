@@ -2,6 +2,7 @@
 # Usage, depuis PowerShell :
 #   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
 # $env:SDDIA_CHECKONLY = '1' avant la commande : contrôles seuls, sans rien installer.
+# $env:SDDIA_ORG = '<nom>' avant la commande : organisation Azure DevOps (sinon, elle est demandée).
 
 & {
   $ZipUrl  = 'https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip'
@@ -34,6 +35,7 @@
 
   $setupArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Setup)
   if ($env:SDDIA_CHECKONLY -eq '1') { $setupArgs += '-CheckOnly' }
+  if ($env:SDDIA_ORG) { $setupArgs += @('-Organization', $env:SDDIA_ORG) }
   & powershell @setupArgs
   $global:LASTEXITCODE = $LASTEXITCODE
 }

@@ -34,14 +34,16 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 |___/|___/ |___/      |___|/_/ \_\         /_/ \_\ \___/ |___/ |___|  |_|
 ```
 
-Prépare le poste pour que Claude Code importe les plugins de la marketplace <entreprise> et que ces plugins créent des tickets dans Azure DevOps.
+Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.
+
+Le nom de l'organisation Azure DevOps (`https://dev.azure.com/<nom>`) est passé par le paramètre `-Organization`, ou par la variable `SDDIA_ORG` lors de l'amorçage. À défaut, le script le demande avant l'installation.
 
 Le script se déroule en quatre phases, chacune avec sa barre de progression :
 
 1. **Vérification des prérequis** : version de Windows, `winget`, politique d'exécution imposée par GPO, accès réseau, jonction à Entra ID, droits administrateur, espace disque et outils déjà installés. Un échec bloquant arrête le script.
 2. **Installation des outils** : Git, Azure CLI avec l'extension `azure-devops` et Node.js LTS, par `winget`. Un outil déjà présent n'est pas réinstallé.
 3. **Configuration de Git** : appel de `configure-git-azure-devops.ps1`.
-4. **Connexion et test d'accès** : `az login`, puis lecture des projets de l'organisation `<organisation>`.
+4. **Connexion et test d'accès** : `az login`, puis lecture des projets de l'organisation.
 
 Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage).
 
@@ -70,24 +72,24 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\setup-azure-devops
 #### Lancement depuis un clone du dépôt
 
 ```powershell
-.\windows\setup-azure-devops.ps1              # parcours complet
-.\windows\setup-azure-devops.ps1 -CheckOnly   # contrôles seuls
+.\windows\setup-azure-devops.ps1 -Organization <nom>   # parcours complet
+.\windows\setup-azure-devops.ps1 -CheckOnly             # contrôles seuls
 ```
 
 ### `windows/install-outils-azure-devops.ps1`
 
-Installe Git, Azure CLI et Node.js LTS par `winget`, ajoute l'extension `azure-devops` et définit `https://dev.azure.com/<organisation>` comme organisation par défaut. Appelé par le script chapeau, il peut aussi être lancé seul.
+Installe Git, Azure CLI et Node.js LTS par `winget`, ajoute l'extension `azure-devops` et définit l'organisation passée par `-Organization` comme organisation par défaut. Appelé par le script chapeau, il peut aussi être lancé seul.
 
 ### `windows/configure-git-azure-devops.ps1`
 
 Configure Git Credential Manager pour que Git s'authentifie à Azure DevOps avec la session Windows (Entra ID), sans demander d'identifiant.
 
-Le script vérifie que le poste est joint à Entra ID et retire l'éventuel forçage du fournisseur générique. Il active ensuite l'authentification par la session Windows, efface l'identifiant déjà enregistré pour l'organisation `<organisation>` et teste l'accès au dépôt `<projet>/<depot>`.
+Le script vérifie que le poste est joint à Entra ID et retire l'éventuel forçage du fournisseur générique. Il active ensuite l'authentification par la session Windows, efface l'identifiant déjà enregistré pour l'organisation passée par `-Organization` et, si `-TestRepoUrl` est fourni, teste l'accès à ce dépôt.
 
 Exécution, depuis PowerShell :
 
 ```powershell
-.\windows\configure-git-azure-devops.ps1
+.\windows\configure-git-azure-devops.ps1 -Organization <nom> [-TestRepoUrl <url du dépôt>]
 ```
 
 ### Tests

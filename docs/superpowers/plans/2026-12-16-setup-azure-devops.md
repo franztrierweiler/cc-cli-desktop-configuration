@@ -17,7 +17,7 @@
 - Barre de progression : 30 cases, partie remplie `▒`, partie restante `·`, entre crochets, suivie du pourcentage sur 4 caractères alignés à droite (`  0%`, ` 50%`, `100%`).
 - Préfixes des contrôles : `[OK]`, `[WARN]`, `[FAIL]` et `[INFO]`, complétés à 8 caractères par des espaces.
 - Bannière en ASCII : « SDD-IA - AUDIT », police figlet « small », 75 colonnes, sous-titre `Windows` et version `v1.0.0`.
-- Organisation Azure DevOps : `https://dev.azure.com/<organisation>`.
+- Organisation Azure DevOps : paramètre `-Organization` (nom seul), demandé avant l'installation s'il est absent ; `SDDIA_ORG` pour l'amorçage.
 - Aucun secret dans les scripts.
 - Textes affichés en français correctement accentué (fichiers UTF-8 avec BOM).
 
@@ -205,7 +205,7 @@ git commit -m "Module de controles des prerequis du poste Windows"
   | `Git` | `Git.Git` | détection, installation, vérification |
   | `Azure CLI` | `Microsoft.AzureCLI` | idem |
   | `Node.js LTS` | `OpenJS.NodeJS.LTS` | idem |
-  | `Extension devops` | sans objet | `az extension add --name azure-devops`, `az devops configure --defaults organization=https://dev.azure.com/<organisation>` |
+  | `Extension devops` | sans objet | `az extension add --name azure-devops`, `az devops configure --defaults organization=https://dev.azure.com/<Organization>` |
 
 - Installation : `winget install --id <id> --exact --silent --accept-package-agreements --accept-source-agreements`. Tester `$LASTEXITCODE`.
 - Après chaque installation, recharger le `PATH` de la session : `[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')`.

@@ -4,8 +4,8 @@
 
 Préparer un poste Windows pour que Claude Code puisse :
 
-- importer les plugins de la marketplace <entreprise> (`git clone` sur Azure DevOps) ;
-- laisser les plugins <entreprise> créer des tickets (soumission de specs) dans Azure DevOps.
+- importer des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) ;
+- laisser ces plugins créer des tickets (soumission de specs) dans Azure DevOps.
 
 Les plugins créent les tickets avec `az boards` (Azure CLI et son extension `azure-devops`) et vérifient la session avec un script Node.js (`jeton-ado.cjs`). Il faut donc installer Git, Azure CLI et son extension `azure-devops`, et Node.js.
 
@@ -27,7 +27,7 @@ La conception est découpée en trois scripts :
 | Fichier | Rôle |
 |---|---|
 | `windows/setup-azure-devops.ps1` | Script chapeau : bannière, contrôles, enchaînement des phases, bilan. Le paramètre `-CheckOnly` exécute les contrôles sans rien installer. |
-| `windows/install-outils-azure-devops.ps1` | Installe Git, Azure CLI et Node.js LTS par `winget`, recharge le `PATH`, ajoute l'extension `azure-devops` et définit l'organisation par défaut `https://dev.azure.com/<organisation>`. |
+| `windows/install-outils-azure-devops.ps1` | Installe Git, Azure CLI et Node.js LTS par `winget`, recharge le `PATH`, ajoute l'extension `azure-devops` et définit l'organisation par défaut, passée par `-Organization`. |
 | `windows/configure-git-azure-devops.ps1` | Script existant, inchangé : configure l'authentification Git. |
 
 ## Amorçage sans Git

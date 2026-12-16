@@ -1,11 +1,12 @@
 ﻿# Installe Git, Azure CLI et Node.js LTS par winget, puis l'extension azure-devops d'Azure CLI.
 # Lançable seul. Code de sortie : 0 en cas de succès, 2 si une étape échoue.
 
+param([Parameter(Mandatory)][string]$Organization)
+
 $ErrorActionPreference = 'Stop'
 Import-Module "$PSScriptRoot\lib\SddIaUi.psm1" -Force
 Import-Module "$PSScriptRoot\lib\SddIaChecks.psm1" -Force
 
-$Organization = 'https://dev.azure.com/<organisation>'
 $Tools = @(
   @{ Label = 'Git';         Id = 'Git.Git';            Command = 'git' }
   @{ Label = 'Azure CLI';   Id = 'Microsoft.AzureCLI'; Command = 'az' }
@@ -45,7 +46,7 @@ Write-SddIaStepProgress -Label $label -Done 0 -Total 2 -Note 'ajout de l''extens
 & az extension add --name azure-devops --only-show-errors 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Stop-SddIaStep $label 'az extension add --name azure-devops a échoué' }
 Write-SddIaStepProgress -Label $label -Done 1 -Total 2 -Note 'configuration de l''organisation'
-& az devops configure --defaults "organization=$Organization" 2>&1 | Out-Null
+& az devops configure --defaults "organization=https://dev.azure.com/$Organization" 2>&1 | Out-Null
 if ($LASTEXITCODE -ne 0) { Stop-SddIaStep $label 'az devops configure a échoué' }
 $ext = (& az extension show --name azure-devops --query version -o tsv 2>$null)
 Write-SddIaStepProgress -Label $label -Done 2 -Total 2 -Note $ext
