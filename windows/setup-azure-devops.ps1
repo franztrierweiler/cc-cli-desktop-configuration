@@ -1,6 +1,7 @@
 ﻿# Script chapeau : contrôle le poste, installe les outils, configure Git, teste l'accès à Azure DevOps,
 # puis installe une marketplace de plugins Claude Code et tous ses plugins.
-# Le code d'installation, demandé au début, déchiffre l'organisation Azure DevOps et l'URL de la marketplace.
+# Le code d'installation, demandé au début, ouvre le bloc chiffré de paramètres qui lui correspond
+# (commons/configurations.txt) : organisation Azure DevOps et URL de la marketplace.
 # -Organization, -MarketplaceUrl : remplacent les valeurs déchiffrées (le code n'est alors plus demandé).
 # -CheckOnly : contrôles seuls, sans rien installer.
 # -DryRun : contrôles et code d'installation, puis affichage de ce que feraient les phases 2 à 5, sans rien exécuter.
@@ -14,9 +15,8 @@ Import-Module "$PSScriptRoot\lib\CcAuditChecks.psm1" -Force
 Import-Module "$PSScriptRoot\lib\CcAuditMarketplace.psm1" -Force
 Import-Module "$PSScriptRoot\lib\CcAuditSecret.psm1" -Force
 
-# Valeurs chiffrées par le code d'installation (Protect-CcAuditText, lib\CcAuditSecret.psm1).
-$EncryptedOrganization = 'v1:RddEreDVkCCfsPLI9rJmMw==:1JP3RUO/kE3T9Ir0G9xV/A==:gDyLIvijq2XqU/IppC758g==:2+dkHRbBzxjqyQGkSH8IHyW0PqRMfIaAxiTVIJHbbdE='
-$EncryptedMarketplace  = 'v1:8M+E6lQXvlNT+J82RJxrDg==:t3JmcXK2O3jGkZPRmaSPTA==:Z/F08nK62qxnUeKEL12ijXaI+rcaWoTF4TeBYGOeGPLwrhY4QhBFvQ1qnIVs4ST4:d6n+eUOXqz/aZHokKyghSDodbSgyZnDWG98JeYKwZC0='
+# Blocs chiffrés de paramètres, communs à Windows et macOS : un bloc par configuration.
+$ConfigurationFile = Join-Path $PSScriptRoot '..\commons\configurations.txt'
 
 $Hosts = @('dev.azure.com', 'login.microsoftonline.com', 'cdn.winget.microsoft.com', 'github.com')
 $Clock = [Diagnostics.Stopwatch]::StartNew()
@@ -37,9 +37,22 @@ function Exit-CcAuditFailure {
 Get-CcAuditBanner -Version '1.0.0' | ForEach-Object { Write-Host $_ }
 Write-Host ''
 
-# --- Code d'installation : déchiffre l'organisation et l'URL de la marketplace ---
+# --- Code d'installation : ouvre le bloc chiffré de paramètres qui lui correspond ---
 if (-not $CheckOnly -and (-not $Organization -or -not $MarketplaceUrl)) {
-  for ($attempt = 1; $attempt -le 3; $attempt++) {
+  $blocks = Read-CcAuditConfigurationFile -Path $ConfigurationFile
+  $labels = @{
+    derive  = 'dérivation de la clé (PBKDF2-SHA256, 200 000 itérations)'
+    verify  = "vérification de l'intégrité (HMAC-SHA256)"
+    decrypt = 'déchiffrement (AES-256-CBC)'
+  }
+  # Affiche l'action crypto en cours, puis son résultat sur la même ligne.
+  $onStep = {
+    param($i, $n, $action, $ok)
+    $text = ("  Bloc $i/$n : " + $labels[$action] + ' ').PadRight(72, '.')
+    Write-Host ($text + ' ' + $(if ($ok) { 'OK' } else { 'échec' }))
+  }
+  $config = $null
+  for ($attempt = 1; $attempt -le 3 -and -not $config; $attempt++) {
     if ($InstallCode) { $code = $InstallCode; $InstallCode = $null; $attempt = 3 }
     else {
       $secure = Read-Host "Code d'installation" -AsSecureString
@@ -47,20 +60,18 @@ if (-not $CheckOnly -and (-not $Organization -or -not $MarketplaceUrl)) {
       try { $code = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr) }
       finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
     }
-    $org = Unprotect-CcAuditText -Payload $EncryptedOrganization -Code $code
-    $url = Unprotect-CcAuditText -Payload $EncryptedMarketplace -Code $code
+    $config = Find-CcAuditConfiguration -Blocks $blocks -Code $code -OnStep $onStep
     $code = $null
-    if ($org -and $url) {
-      if (-not $Organization) { $Organization = $org }
-      if (-not $MarketplaceUrl) { $MarketplaceUrl = $url }
-      Write-Host (Format-CcAuditStatusLine -Status OK -Message "Code d'installation accepté")
-      break
-    }
-    Write-Host (Format-CcAuditStatusLine -Status WARN -Message "Code d'installation incorrect ($attempt/3)")
+    if (-not $config) { Write-Host (Format-CcAuditStatusLine -Status WARN -Message "Code d'installation incorrect ($attempt/3)") }
   }
-  if (-not $Organization -or -not $MarketplaceUrl) {
+  if (-not $config) {
+    Write-Host ''
+    Write-Host (Format-CcAuditStatusLine -Status FAIL -Message 'Le code saisi ne correspond à aucun bloc chiffré de paramètres')
     Exit-CcAuditFailure -Code 6 -Step "Code d'installation" -Remedy "Demander le code d'installation à l'administrateur, puis relancer."
   }
+  if (-not $Organization) { $Organization = $config.Organization }
+  if (-not $MarketplaceUrl) { $MarketplaceUrl = $config.MarketplaceUrl }
+  Write-Host (Format-CcAuditStatusLine -Status OK -Message "Code d'installation accepté : configuration $($config.Index)/$($config.Count)")
   Write-Host ''
 }
 

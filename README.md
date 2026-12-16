@@ -12,6 +12,7 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 ```
 .
 ├── commons/      Fichiers communs à tous les systèmes
+│   └── configurations.txt               Blocs chiffrés de paramètres
 ├── linux/        Fichiers propres à Linux
 ├── macos/        Fichiers propres à macOS
 │   ├── bootstrap.sh                     Amorçage sans Git, depuis GitHub
@@ -26,9 +27,72 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
     ├── setup-azure-devops.ps1           Script chapeau
     ├── install-outils-azure-devops.ps1  Installation de Git, Azure CLI, Node.js et Claude Code CLI
     ├── install-marketplace.ps1          Ajout d'une marketplace et de tous ses plugins
+    ├── new-configuration.ps1            Ajout d'un bloc chiffré de paramètres (administrateur)
     ├── configure-git-azure-devops.ps1   Authentification Git à Azure DevOps
     ├── lib/                             Modules d'affichage et de contrôles
     └── tests/                           Tests Pester
+```
+
+## Configurations chiffrées
+
+Les paramètres propres à une organisation ne figurent jamais en clair dans ce dépôt public : nom de l'organisation Azure DevOps et URL de la marketplace de plugins. Ils sont rangés dans `commons/configurations.txt`, sous forme de **blocs chiffrés**, avec un bloc par configuration. Ce fichier est commun aux scripts Windows et macOS.
+
+### Principe
+
+1. Chaque bloc contient une configuration complète, chiffrée avec son propre code d'installation. Le contenu en clair est un JSON : `{"organization":"…","marketplaceUrl":"…"}`.
+2. Au lancement, le code saisi est essayé sur chaque bloc, dans l'ordre du fichier. Le premier bloc qui s'ouvre fournit la configuration. Un autre code ouvre donc un autre bloc, et donc d'autres paramètres.
+3. Le script affiche chaque action cryptographique en cours :
+
+   ```
+     Bloc 1/2 : dérivation de la clé (PBKDF2-SHA256, 200 000 itérations) .. OK
+     Bloc 1/2 : vérification de l'intégrité (HMAC-SHA256) ................. échec
+     Bloc 2/2 : dérivation de la clé (PBKDF2-SHA256, 200 000 itérations) .. OK
+     Bloc 2/2 : vérification de l'intégrité (HMAC-SHA256) ................. OK
+     Bloc 2/2 : déchiffrement (AES-256-CBC) ............................... OK
+     [OK]    Code d'installation accepté : configuration 2/2
+   ```
+
+4. Après trois codes qui n'ouvrent aucun bloc, le script affiche « Le code saisi ne correspond à aucun bloc chiffré de paramètres », puis s'arrête avec le code de sortie 6.
+
+### Format d'un bloc
+
+Un bloc tient sur une ligne : `v1:<sel>:<iv>:<chiffré>:<hmac>`, chaque partie étant encodée en Base64.
+
+| Étape | Algorithme |
+|---|---|
+| Dérivation de la clé | PBKDF2-SHA256, 200 000 itérations, sel aléatoire de 16 octets ; 64 octets dérivés : 32 pour le chiffrement, 32 pour l'authentification |
+| Chiffrement | AES-256-CBC, IV aléatoire |
+| Authentification | HMAC-SHA256 sur sel + IV + chiffré. Un code faux est détecté ici, avant tout déchiffrement. |
+
+Dans `commons/configurations.txt`, les lignes vides et les lignes qui commencent par `#` sont ignorées. Les commentaires sont lisibles par tous : ils ne doivent contenir aucune information sensible.
+
+Chaque bloc essayé coûte une dérivation de clé, soit environ 0,3 s sous Windows et 1 à 2 s sous macOS. Au-delà d'une dizaine de configurations, la saisie d'un code faux devient lente.
+
+### Ajouter une configuration (administrateur)
+
+Sous Windows, depuis le dépôt :
+
+```powershell
+.\windows\new-configuration.ps1 -Organization <nom> -MarketplaceUrl <url> -Label "Configuration 3"
+```
+
+Le script demande le code sans l'afficher (12 caractères minimum). Il refuse un code qui ouvre déjà un bloc existant, puis ajoute le nouveau bloc à la fin du fichier. Le code n'est écrit nulle part : il faut le conserver hors du dépôt et le transmettre aux utilisateurs par un autre canal. Pour retirer une configuration, supprimer sa ligne.
+
+### Configuration de démonstration
+
+Le deuxième bloc est une configuration **fictive**, prévue pour les essais :
+- code : `demo-cc-audit` ;
+- organisation : `Demo-CC-Audit` ;
+- marketplace : `https://dev.azure.com/Demo-CC-Audit/Demo/_git/Marketplace`.
+
+Elle permet de tester le mode simulation sans connaître le code réel :
+
+```powershell
+.\windows\setup-azure-devops.ps1 -DryRun -InstallCode demo-cc-audit
+```
+
+```bash
+bash macos/setup-azure-devops.sh --dry-run --install-code demo-cc-audit
 ```
 
 ## Windows
@@ -44,11 +108,7 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 
 Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.
 
-Au lancement, le script demande un **code d'installation**, fourni par l'administrateur, et le saisit sans l'afficher. Ce code déchiffre le nom de l'organisation Azure DevOps et l'URL de la marketplace, qui ne figurent dans le dépôt que sous forme chiffrée :
-- la clé est dérivée du code par PBKDF2-SHA256 ;
-- le chiffrement utilise AES-256 et HMAC-SHA256 (`windows/lib/CcAuditSecret.psm1`).
-
-Après trois codes incorrects, le script s'arrête avec le code de sortie 6. En mode contrôle seul, le code n'est pas demandé.
+Au lancement, le script demande un **code d'installation**, fourni par l'administrateur, et le saisit sans l'afficher. Ce code ouvre l'une des configurations décrites à la section [Configurations chiffrées](#configurations-chiffrées). En mode contrôle seul, le code n'est pas demandé.
 
 Pour se passer du code, on peut fournir ces valeurs directement :
 
@@ -138,7 +198,7 @@ powershell -NoProfile -Command "Invoke-Pester windows/tests"
 
 ### Préparer un poste pour Azure DevOps : `macos/setup-azure-devops.sh`
 
-Même déroulé que sous Windows, en cinq phases, avec le même code d'installation et les mêmes valeurs chiffrées. Les différences sont les suivantes :
+Même déroulé que sous Windows, en cinq phases, avec les mêmes codes d'installation et le même fichier de configurations chiffrées. Les différences sont les suivantes :
 
 - **Contrôles** : version de macOS (13 minimum), Homebrew, réseau, compte administrateur, espace disque et outils déjà installés. Le contrôle Entra ID et celui de la politique d'exécution n'ont pas d'équivalent.
 - **Installation** : par Homebrew, de Git, Git Credential Manager, Azure CLI, Node.js et Claude Code CLI.

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Script chapeau (macOS) : contrôle le poste, installe les outils, configure Git, teste l'accès à
 # Azure DevOps, puis installe une marketplace de plugins Claude Code et tous ses plugins.
-# Le code d'installation, demandé au début, déchiffre l'organisation et l'URL de la marketplace.
+# Le code d'installation, demandé au début, ouvre le bloc chiffré de paramètres qui lui correspond
+# (commons/configurations.txt) : organisation Azure DevOps et URL de la marketplace.
 #
 # Options :
 #   --check-only            contrôles seuls, sans rien installer
@@ -18,9 +19,8 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$DIR/lib/secret.sh"
 . "$DIR/lib/marketplace.sh"
 
-# Valeurs chiffrées par le code d'installation (même format que la version Windows).
-ENCRYPTED_ORGANIZATION='v1:RddEreDVkCCfsPLI9rJmMw==:1JP3RUO/kE3T9Ir0G9xV/A==:gDyLIvijq2XqU/IppC758g==:2+dkHRbBzxjqyQGkSH8IHyW0PqRMfIaAxiTVIJHbbdE='
-ENCRYPTED_MARKETPLACE='v1:8M+E6lQXvlNT+J82RJxrDg==:t3JmcXK2O3jGkZPRmaSPTA==:Z/F08nK62qxnUeKEL12ijXaI+rcaWoTF4TeBYGOeGPLwrhY4QhBFvQ1qnIVs4ST4:d6n+eUOXqz/aZHokKyghSDodbSgyZnDWG98JeYKwZC0='
+# Blocs chiffrés de paramètres, communs à Windows et macOS : un bloc par configuration.
+CONFIGURATION_FILE="$DIR/../commons/configurations.txt"
 
 CHECK_ONLY="${CCAUDIT_CHECKONLY:-0}"; DRY_RUN="${CCAUDIT_DRYRUN:-0}"
 ORGANIZATION="${CCAUDIT_ORG:-}"; MARKETPLACE_URL="${CCAUDIT_MARKETPLACE:-}"; INSTALL_CODE=''
@@ -54,32 +54,32 @@ ccaudit_load_brew
 ccaudit_banner 1.0.0
 printf '\n'
 
-# --- Code d'installation : déchiffre l'organisation et l'URL de la marketplace ---
+# --- Code d'installation : ouvre le bloc chiffré de paramètres qui lui correspond ---
 if [ "$CHECK_ONLY" != 1 ] && { [ -z "$ORGANIZATION" ] || [ -z "$MARKETPLACE_URL" ]; }; then
-  attempt=1
-  while [ $attempt -le 3 ]; do
+  config=''; attempt=1
+  while [ $attempt -le 3 ] && [ -z "$config" ]; do
     if [ -n "$INSTALL_CODE" ]; then code="$INSTALL_CODE"; INSTALL_CODE=''; attempt=3
     else
       # Lecture sur le terminal : fonctionne aussi quand le script arrive par un tube.
       printf "Code d'installation : " > /dev/tty
       IFS= read -r -s code < /dev/tty; printf '\n' > /dev/tty
     fi
-    org="$(ccaudit_unprotect "$ENCRYPTED_ORGANIZATION" "$code")"
-    url="$(ccaudit_unprotect "$ENCRYPTED_MARKETPLACE" "$code")"
+    # Les actions crypto s'affichent au fil de l'eau (sortie d'erreur).
+    config="$(ccaudit_find_configuration "$CONFIGURATION_FILE" "$code")"
     code=''
-    if [ -n "$org" ] && [ -n "$url" ]; then
-      [ -n "$ORGANIZATION" ] || ORGANIZATION="$org"
-      [ -n "$MARKETPLACE_URL" ] || MARKETPLACE_URL="$url"
-      ccaudit_status_line OK "Code d'installation accepté"; printf '\n'
-      break
-    fi
-    ccaudit_status_line WARN "Code d'installation incorrect ($attempt/3)"; printf '\n'
+    [ -n "$config" ] || { ccaudit_status_line WARN "Code d'installation incorrect ($attempt/3)"; printf '\n'; }
     attempt=$((attempt + 1))
   done
-  if [ -z "$ORGANIZATION" ] || [ -z "$MARKETPLACE_URL" ]; then
+  if [ -z "$config" ]; then
+    printf '\n'; ccaudit_status_line FAIL 'Le code saisi ne correspond à aucun bloc chiffré de paramètres'; printf '\n'
     finish_failure 6 "Code d'installation" "Demander le code d'installation à l'administrateur, puis relancer."
   fi
-  printf '\n'
+  IFS='|' read -r cfg_index cfg_count cfg_org cfg_url <<CFG
+$config
+CFG
+  [ -n "$ORGANIZATION" ] || ORGANIZATION="$cfg_org"
+  [ -n "$MARKETPLACE_URL" ] || MARKETPLACE_URL="$cfg_url"
+  ccaudit_status_line OK "Code d'installation accepté : configuration $cfg_index/$cfg_count"; printf '\n\n'
 fi
 
 # --- [1/5] Vérification des prérequis ---

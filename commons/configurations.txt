@@ -1,0 +1,9 @@
+# Blocs chiffrés de paramètres CC Audit : un bloc par ligne (format v1, voir README).
+# Le code d'installation saisi est essayé sur chaque bloc ; le premier qui s'ouvre est retenu.
+# Ajouter un bloc : windows/new-configuration.ps1. Les commentaires sont en clair.
+
+# Configuration 1
+v1:2E+x35IDWxGcpNSBLLzsMA==:2oVM0uQkCGDFi25+31eTFQ==:YGgP++cDDUYdLw2hLcXioIEUGG4KUweiU15qENkt1zH90Pw6LkNmIr7WJS8NW1sRKlmQe+HaHQeN6MbaENO8vYNGFItRDNiMr8hRORsMR3IhDTrVfc5l4OQF9DeISyKI:1MQbCHO0JEURSiboQHCz3JevAe9lenIKK1qg8P1FwJc=
+
+# Configuration 2 : démonstration fictive
+v1:39fADrTFZHmh6z5LxYW2aQ==:hMwLjGxoep6m5yeDjzppag==:cwcZd+GQ6FCeEBWGaIseuIIT309+VHVyN+akuMr8tXOWalXc+cYcVaqyRv0lgTLyPdirrBjRlLfu2adZBxv7zyzeuoWX9zZCsKTMstBO2g/s1y79G1uO8JxsHwNU5FWs55O9ZJqRuRwSu32aQM1J0A==:WrQhjYm6bg3TlhXiLdcaR+ObAfi4nagd8L2ldQtUPzU=

@@ -55,6 +55,25 @@ assert_eq 'mauvais code'             '' "$(ccaudit_unprotect "$VECTOR" 'mauvais'
 ccaudit_unprotect "$VECTOR" 'mauvais' >/dev/null 2>&1; assert_eq 'mauvais code : retour 1' '1' "$?"
 assert_eq 'charge mal formee'        '' "$(ccaudit_unprotect 'pas-une-charge' 'code-de-test' 2>/dev/null)"
 
+# --- secret.sh : blocs de configuration (produits par le module Windows) ---
+CFG="${TMPDIR:-/tmp}/cc-audit-test-config.txt"
+cat > "$CFG" <<'BLOCS'
+# commentaire
+
+v1:wMFNAuYjYOUYjnWS1z4DEA==:400ohyOA5DxhqcIf6Lf1PA==:GLbbl932hrp0kUoDExBEGOIFRSG1Ngyr9Znthz3/MMkmOTqrXoJug0PDVJQNOmhfroS7QmEoHG29MdvtiY3rIa2/OVbcApIk+nhWEGCPZ6c=:1GAXFnzBh/6if3Q0lG7swCo1zV0ahKYgO+sjAmfOWQM=
+  v1:jfLSnPFO31q2i7lchuycAw==:cGS4dk8DhWr3W9hoKgbMGg==:sr5IKoBfamre2EhbzJUFjV/oityB9alzw0ayk8TvEdG6LTFlH1AnjabPcr9fexf2QUoCYFa7qYZiLX2/oBAdLNNeVmAO51SH05R+vuyyR34=:3z0ukAZlfB9crzFXzgkJlCKwWIkudg4bFAU+BG9TMOU=
+BLOCS
+assert_eq 'blocs lus (commentaires ignores)' '2' "$(ccaudit_read_blocks "$CFG" | grep -c .)"
+assert_eq 'configuration du 2e bloc' '2|2|OrgB|https://dev.azure.com/OrgB/P/_git/M' "$(ccaudit_find_configuration "$CFG" code-b 2>/dev/null)"
+STEPS="$(ccaudit_find_configuration "$CFG" code-b 2>&1 >/dev/null | sed 's/ *\.* *\(OK\|échec\)$/ \1/')"
+assert_eq 'actions crypto affichees' 'Bloc 1/2 : dérivation de la clé (PBKDF2-SHA256, 200 000 itérations) OK
+Bloc 1/2 : vérification de l'"'"'intégrité (HMAC-SHA256) échec
+Bloc 2/2 : dérivation de la clé (PBKDF2-SHA256, 200 000 itérations) OK
+Bloc 2/2 : vérification de l'"'"'intégrité (HMAC-SHA256) OK
+Bloc 2/2 : déchiffrement (AES-256-CBC) OK' "$(printf '%s\n' "$STEPS" | sed 's/^ *//')"
+ccaudit_find_configuration "$CFG" aucun >/dev/null 2>&1; assert_eq 'aucun bloc : retour 1' '1' "$?"
+rm -f "$CFG"
+
 # --- marketplace.sh ---
 LIST='{"installed":[{"id":"doc@exemple-skills"},{"id":"sp@officiel"}],"available":[{"pluginId":"qa@exemple-skills","marketplaceName":"exemple-skills"}]}'
 MKS='[{"name":"officiel","source":"github"},{"name":"exemple-skills","source":"git","url":"https://dev.azure.com/Org/Projet/_git/Depot"}]'

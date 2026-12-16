@@ -37,26 +37,60 @@ function Protect-CcAuditText {
   'v1:' + ((@($salt, $iv, $cipher, $mac) | ForEach-Object { [Convert]::ToBase64String($_) }) -join ':')
 }
 
-function Unprotect-CcAuditText {
-  # Rend le texte, ou $null si le code est faux ou la charge altérée ou mal formée.
-  param([Parameter(Mandatory)][string]$Payload, [Parameter(Mandatory)][AllowEmptyString()][string]$Code)
+function Open-CcAuditPayload {
+  # Déchiffre une charge en signalant chaque action crypto : & $OnStep <action> <réussite>,
+  # action parmi derive (PBKDF2), verify (HMAC), decrypt (AES). Rend le texte, ou $null.
+  param([string]$Payload, [AllowEmptyString()][string]$Code, [scriptblock]$OnStep = { param($a, $ok) })
   try {
     $parts = $Payload.Split(':')
-    if ($parts.Count -ne 5 -or $parts[0] -ne 'v1') { return $null }
+    if ($parts.Count -ne 5 -or $parts[0] -ne 'v1') { & $OnStep 'verify' $false; return $null }
     $salt, $iv, $cipher, $mac = $parts[1..4] | ForEach-Object { , [Convert]::FromBase64String($_) }
     $keys = Get-CcAuditKeys -Code $Code -Salt $salt
+    & $OnStep 'derive' $true
     $expected = Get-CcAuditMac -Key $keys.Mac -Data ([byte[]]($salt + $iv + $cipher))
     # Comparaison en temps constant.
     $diff = $expected.Length -bxor $mac.Length
     for ($i = 0; $i -lt [math]::Min($expected.Length, $mac.Length); $i++) { $diff = $diff -bor ($expected[$i] -bxor $mac[$i]) }
+    & $OnStep 'verify' ($diff -eq 0)
     if ($diff -ne 0) { return $null }
     $aes = [System.Security.Cryptography.Aes]::Create()
     try {
       $aes.Key = $keys.Enc; $aes.IV = $iv
       $plain = $aes.CreateDecryptor().TransformFinalBlock($cipher, 0, $cipher.Length)
     } finally { $aes.Dispose() }
+    & $OnStep 'decrypt' $true
     [Text.Encoding]::UTF8.GetString($plain)
-  } catch { $null }
+  } catch { & $OnStep 'decrypt' $false; $null }
 }
 
-Export-ModuleMember -Function Protect-CcAuditText, Unprotect-CcAuditText
+function Unprotect-CcAuditText {
+  # Rend le texte, ou $null si le code est faux ou la charge altérée ou mal formée.
+  param([Parameter(Mandatory)][string]$Payload, [Parameter(Mandatory)][AllowEmptyString()][string]$Code)
+  Open-CcAuditPayload -Payload $Payload -Code $Code
+}
+
+function Find-CcAuditConfiguration {
+  # Essaie le code sur chaque bloc ; le premier qui s'ouvre fournit la configuration.
+  # Rend { Organization; MarketplaceUrl; Index; Count }, ou $null si aucun bloc ne s'ouvre.
+  # -OnStep : & $OnStep <n° du bloc> <nombre de blocs> <action> <réussite>.
+  param([Parameter(Mandatory)][string[]]$Blocks, [Parameter(Mandatory)][AllowEmptyString()][string]$Code,
+        [scriptblock]$OnStep = { param($i, $n, $a, $ok) })
+  $n = $Blocks.Count
+  for ($i = 1; $i -le $n; $i++) {
+    $step = { param($a, $ok) & $OnStep $i $n $a $ok }.GetNewClosure()
+    $text = Open-CcAuditPayload -Payload $Blocks[$i - 1] -Code $Code -OnStep $step
+    if ($null -ne $text) {
+      $cfg = $text | ConvertFrom-Json
+      return [pscustomobject]@{ Organization = $cfg.organization; MarketplaceUrl = $cfg.marketplaceUrl; Index = $i; Count = $n }
+    }
+  }
+  $null
+}
+
+function Read-CcAuditConfigurationFile {
+  # Blocs chiffrés d'un fichier de configurations : un bloc par ligne, « # » pour un commentaire.
+  param([Parameter(Mandatory)][string]$Path)
+  @(Get-Content -Path $Path -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+}
+
+Export-ModuleMember -Function Protect-CcAuditText, Unprotect-CcAuditText, Find-CcAuditConfiguration, Read-CcAuditConfigurationFile
