@@ -67,4 +67,23 @@ function Write-CcAuditStepProgress {
   if ($Done -ge $Total) { Write-Host '' }
 }
 
-Export-ModuleMember -Function Get-CcAuditBanner, Format-CcAuditProgressBar, Format-CcAuditStatusLine, Format-CcAuditStepLine, Write-CcAuditStepProgress
+function Format-CcAuditDuration {
+  param([Parameter(Mandatory)][timespan]$Duration)
+  $total = [int][math]::Floor($Duration.TotalSeconds)
+  if ($total -lt 60) { "$total s" } else { '{0} min {1} s' -f [math]::Floor($total / 60), ($total % 60) }
+}
+
+function Format-CcAuditConclusion {
+  param(
+    [Parameter(Mandatory)][string]$Title,
+    [Parameter(Mandatory)][timespan]$Duration,
+    [string[]]$Details = @()
+  )
+  $rule = '=' * 78
+  $left = '  ' + $Title
+  $right = 'Durée : ' + (Format-CcAuditDuration -Duration $Duration)
+  @($rule, ($left + (' ' * [math]::Max(1, 78 - $left.Length - $right.Length)) + $right)) +
+    @($Details | ForEach-Object { '  ' + $_ }) + @($rule)
+}
+
+Export-ModuleMember -Function Format-CcAuditDuration, Format-CcAuditConclusion, Get-CcAuditBanner, Format-CcAuditProgressBar, Format-CcAuditStatusLine, Format-CcAuditStepLine, Write-CcAuditStepProgress

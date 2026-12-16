@@ -30,3 +30,18 @@ Describe 'Get-CcAuditBanner' {
     $b[1] | Should BeExactly '  ___   ___       _    _   _  ___   ___  _____'
   }
 }
+
+Describe 'Format-CcAuditDuration' {
+  It 'moins d une minute' { Format-CcAuditDuration -Duration ([timespan]::FromSeconds(12))  | Should BeExactly '12 s' }
+  It 'minutes et secondes' { Format-CcAuditDuration -Duration ([timespan]::FromSeconds(252)) | Should BeExactly '4 min 12 s' }
+}
+
+Describe 'Format-CcAuditConclusion' {
+  $c = Format-CcAuditConclusion -Title 'POSTE PRÊT' -Duration ([timespan]::FromSeconds(252)) -Details @('Ligne A', 'Ligne B')
+  It 'encadre par deux regles de 78 =' { $c[0] | Should BeExactly ('=' * 78); $c[-1] | Should BeExactly ('=' * 78) }
+  It 'titre a gauche, duree alignee a droite sur 78 colonnes' {
+    $c[1] | Should BeExactly ('  POSTE PRÊT' + (' ' * (78 - 12 - 18)) + 'Durée : 4 min 12 s')
+  }
+  It 'details indentes de 2 espaces' { $c[2] | Should BeExactly '  Ligne A'; $c[3] | Should BeExactly '  Ligne B' }
+  It 'compte 3 + details lignes' { $c.Count | Should Be 5 }
+}

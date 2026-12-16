@@ -45,6 +45,8 @@ Le script se déroule en quatre phases, chacune avec sa barre de progression :
 3. **Configuration de Git** : appel de `configure-git-azure-devops.ps1`.
 4. **Connexion et test d'accès** : `az login`, puis lecture des projets de l'organisation.
 
+Le script se termine par un bloc de conclusion : `POSTE PRÊT` avec les versions installées et l'organisation, `POSTE NON PRÊT` avec l'étape en échec et la marche à suivre, ou `CONTRÔLES RÉUSSIS` en mode contrôle seul. Ce bloc indique aussi la durée totale.
+
 Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage).
 
 #### Lancement sur un poste sans Git
