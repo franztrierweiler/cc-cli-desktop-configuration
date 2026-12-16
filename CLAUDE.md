@@ -13,3 +13,5 @@ Scripts PowerShell sous `windows/` (Windows PowerShell 5.1) ; modules partagés 
 Les fichiers `.ps1` et `.psm1` sont enregistrés en UTF-8 avec BOM, pour que les accents et les caractères `▒` `·` s'affichent dans PowerShell 5.1.
 Exception : `windows/bootstrap.ps1` est sans BOM, car il est exécuté par `irm | iex`, qui lirait le BOM comme du texte.
 Tests (Pester 3.4, fourni avec Windows) : `powershell -NoProfile -Command "Invoke-Pester windows/tests"`.
+Scripts bash sous `macos/`, compatibles bash 3.2 (version livrée avec macOS) : pas de tableau associatif ni de `mapfile`. Tests : `bash macos/tests/run-tests.sh`.
+Le format chiffré (`v1:...`) est commun : `windows/lib/CcAuditSecret.psm1` chiffre, `macos/lib/secret.sh` déchiffre les mêmes valeurs.

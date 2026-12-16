@@ -14,6 +14,13 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 ├── commons/      Fichiers communs à tous les systèmes
 ├── linux/        Fichiers propres à Linux
 ├── macos/        Fichiers propres à macOS
+│   ├── bootstrap.sh                     Amorçage sans Git, depuis GitHub
+│   ├── setup-azure-devops.sh            Script chapeau
+│   ├── install-outils.sh                Installation des outils par Homebrew
+│   ├── configure-git-azure-devops.sh    Authentification Git à Azure DevOps
+│   ├── install-marketplace.sh           Ajout d'une marketplace et de tous ses plugins
+│   ├── lib/                             Bibliothèques d'affichage, de contrôles, de déchiffrement
+│   └── tests/                           Tests (bash)
 └── windows/      Fichiers propres à Windows
     ├── bootstrap.ps1                    Amorçage sans Git, depuis GitHub
     ├── setup-azure-devops.ps1           Script chapeau
@@ -122,4 +129,43 @@ Exécution, depuis PowerShell :
 
 ```powershell
 powershell -NoProfile -Command "Invoke-Pester windows/tests"
+```
+
+## macOS
+
+> Les scripts macOS sont écrits mais **pas encore testés sur un Mac**. Ils ont été vérifiés sous bash
+> (tests unitaires, simulation avec `sw_vers` et `brew` simulés).
+
+### Préparer un poste pour Azure DevOps : `macos/setup-azure-devops.sh`
+
+Même déroulé que sous Windows, en cinq phases, avec le même code d'installation et les mêmes valeurs chiffrées. Les différences sont les suivantes :
+
+- **Contrôles** : version de macOS (13 minimum), Homebrew, réseau, compte administrateur, espace disque et outils déjà installés. Le contrôle Entra ID et celui de la politique d'exécution n'ont pas d'équivalent.
+- **Installation** : par Homebrew, de Git, Git Credential Manager, Azure CLI, Node.js et Claude Code CLI.
+- **Authentification Git** : OAuth par le navigateur à la première connexion, puis l'identifiant est conservé dans le trousseau. Il n'y a pas de session Windows sur macOS.
+
+#### Lancement sur un poste sans Git
+
+Ouvrir Terminal, puis coller cette ligne :
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/macos/bootstrap.sh)"
+```
+
+Variables facultatives, à placer avant `bash` : `CCAUDIT_CHECKONLY=1` (contrôles seuls), `CCAUDIT_DRYRUN=1` (simulation), `CCAUDIT_ORG` et `CCAUDIT_MARKETPLACE` (dispensent du code d'installation).
+
+#### Lancement depuis un clone du dépôt
+
+```bash
+bash macos/setup-azure-devops.sh              # parcours complet (code d'installation demandé)
+bash macos/setup-azure-devops.sh --check-only # contrôles seuls
+bash macos/setup-azure-devops.sh --dry-run    # simulation
+```
+
+Codes de sortie : identiques à ceux de Windows.
+
+### Tests
+
+```bash
+bash macos/tests/run-tests.sh
 ```
