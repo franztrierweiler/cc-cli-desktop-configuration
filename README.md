@@ -17,7 +17,8 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 └── windows/      Fichiers propres à Windows
     ├── bootstrap.ps1                    Amorçage sans Git, depuis GitHub
     ├── setup-azure-devops.ps1           Script chapeau
-    ├── install-outils-azure-devops.ps1  Installation de Git, Azure CLI et Node.js
+    ├── install-outils-azure-devops.ps1  Installation de Git, Azure CLI, Node.js et Claude Code CLI
+    ├── install-marketplace.ps1          Ajout d'une marketplace et de tous ses plugins
     ├── configure-git-azure-devops.ps1   Authentification Git à Azure DevOps
     ├── lib/                             Modules d'affichage et de contrôles
     └── tests/                           Tests Pester
@@ -36,18 +37,24 @@ Ensemble de configuration et d'outils pour configurer Claude Code CLI et Claude 
 
 Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.
 
-Le nom de l'organisation Azure DevOps (`https://dev.azure.com/<nom>`) est passé par le paramètre `-Organization`, ou par la variable `CCAUDIT_ORG` lors de l'amorçage. À défaut, le script le demande avant l'installation.
+Deux informations sont demandées avant l'installation, sauf si elles sont passées en paramètre ou, lors de l'amorçage, par variable d'environnement :
 
-Le script se déroule en quatre phases, chacune avec sa barre de progression :
+| Information | Paramètre | Variable d'amorçage |
+|---|---|---|
+| Nom de l'organisation Azure DevOps (`https://dev.azure.com/<nom>`) | `-Organization` | `CCAUDIT_ORG` |
+| URL du dépôt de la marketplace de plugins | `-MarketplaceUrl` | `CCAUDIT_MARKETPLACE` |
+
+Le script se déroule en cinq phases, chacune avec sa barre de progression :
 
 1. **Vérification des prérequis** : version de Windows, `winget`, politique d'exécution imposée par GPO, accès réseau, jonction à Entra ID, droits administrateur, espace disque et outils déjà installés. Un échec bloquant arrête le script.
-2. **Installation des outils** : Git, Azure CLI avec l'extension `azure-devops` et Node.js LTS, par `winget`. Un outil déjà présent n'est pas réinstallé.
+2. **Installation des outils** : Git, Azure CLI avec l'extension `azure-devops`, Node.js LTS et Claude Code CLI (en complément de Claude Desktop), par `winget`. Un outil déjà présent n'est pas réinstallé.
 3. **Configuration de Git** : appel de `configure-git-azure-devops.ps1`.
 4. **Connexion et test d'accès** : `az login`, puis lecture des projets de l'organisation.
+5. **Marketplace de plugins** : `claude plugin marketplace add`, puis `claude plugin install` pour chacun de ses plugins. Un plugin déjà installé est laissé tel quel.
 
 Le script se termine par un bloc de conclusion : `POSTE PRÊT` avec les versions installées et l'organisation, `POSTE NON PRÊT` avec l'étape en échec et la marche à suivre, ou `CONTRÔLES RÉUSSIS` en mode contrôle seul. Ce bloc indique aussi la durée totale.
 
-Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage).
+Codes de sortie : 0 succès, 1 prérequis bloquant, 2 échec d'installation, 3 échec d'accès, 4 échec du téléchargement (amorçage), 5 échec de la marketplace.
 
 #### Lancement sur un poste sans Git
 
@@ -74,13 +81,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows\setup-azure-devops
 #### Lancement depuis un clone du dépôt
 
 ```powershell
-.\windows\setup-azure-devops.ps1 -Organization <nom>   # parcours complet
+.\windows\setup-azure-devops.ps1 -Organization <nom> -MarketplaceUrl <url>   # parcours complet
 .\windows\setup-azure-devops.ps1 -CheckOnly             # contrôles seuls
 ```
 
 ### `windows/install-outils-azure-devops.ps1`
 
-Installe Git, Azure CLI et Node.js LTS par `winget`, ajoute l'extension `azure-devops` et définit l'organisation passée par `-Organization` comme organisation par défaut. Appelé par le script chapeau, il peut aussi être lancé seul.
+Installe Git, Azure CLI, Node.js LTS et Claude Code CLI par `winget`, ajoute l'extension `azure-devops` et définit l'organisation passée par `-Organization` comme organisation par défaut. Appelé par le script chapeau, il peut aussi être lancé seul.
+
+### `windows/install-marketplace.ps1`
+
+Ajoute à Claude Code la marketplace dont l'URL est passée par `-Url`, puis installe chacun de ses plugins en portée utilisateur. Appelé par le script chapeau, il peut aussi être lancé seul :
+
+```powershell
+.\windows\install-marketplace.ps1 -Url https://dev.azure.com/<org>/<projet>/_git/<depot>
+```
 
 ### `windows/configure-git-azure-devops.ps1`
 

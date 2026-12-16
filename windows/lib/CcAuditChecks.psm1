@@ -98,13 +98,14 @@ function Get-CcAuditFreeBytes {
 }
 
 function Get-CcAuditToolVersion {
-  param([Parameter(Mandatory)][ValidateSet('git', 'az', 'node')][string]$Command)
+  param([Parameter(Mandatory)][ValidateSet('git', 'az', 'node', 'claude')][string]$Command)
   if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { return $null }
   try {
     switch ($Command) {
       'git'  { $v = (& git --version 2>$null) -replace '^git version\s+', '' }
       'az'   { $v = (& az version --query '"azure-cli"' -o tsv 2>$null) }
       'node' { $v = (& node --version 2>$null) -replace '^v', '' }
+      'claude' { $v = ((& claude --version 2>$null) -split '\s+')[0] }
     }
     if ($LASTEXITCODE -ne 0) { return $null }
     ($v | Select-Object -First 1)

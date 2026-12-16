@@ -3,6 +3,7 @@
 #   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://raw.githubusercontent.com/franztrierweiler/cc-cli-desktop-configuration/main/windows/bootstrap.ps1 | iex"
 # $env:CCAUDIT_CHECKONLY = '1' avant la commande : contrôles seuls, sans rien installer.
 # $env:CCAUDIT_ORG = '<nom>' avant la commande : organisation Azure DevOps (sinon, elle est demandée).
+# $env:CCAUDIT_MARKETPLACE = '<url>' avant la commande : marketplace de plugins (sinon, elle est demandée).
 
 & {
   $ZipUrl  = 'https://github.com/franztrierweiler/cc-cli-desktop-configuration/archive/refs/heads/main.zip'
@@ -36,6 +37,7 @@
   $setupArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $Setup)
   if ($env:CCAUDIT_CHECKONLY -eq '1') { $setupArgs += '-CheckOnly' }
   if ($env:CCAUDIT_ORG) { $setupArgs += @('-Organization', $env:CCAUDIT_ORG) }
+  if ($env:CCAUDIT_MARKETPLACE) { $setupArgs += @('-MarketplaceUrl', $env:CCAUDIT_MARKETPLACE) }
   & powershell @setupArgs
   $global:LASTEXITCODE = $LASTEXITCODE
 }

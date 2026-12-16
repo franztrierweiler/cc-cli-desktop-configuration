@@ -1,4 +1,4 @@
-﻿# Installe Git, Azure CLI et Node.js LTS par winget, puis l'extension azure-devops d'Azure CLI.
+﻿# Installe Git, Azure CLI, Node.js LTS et Claude Code CLI par winget, puis l'extension azure-devops d'Azure CLI.
 # Lançable seul. Code de sortie : 0 en cas de succès, 2 si une étape échoue.
 
 param([Parameter(Mandatory)][string]$Organization)
@@ -11,6 +11,7 @@ $Tools = @(
   @{ Label = 'Git';         Id = 'Git.Git';            Command = 'git' }
   @{ Label = 'Azure CLI';   Id = 'Microsoft.AzureCLI'; Command = 'az' }
   @{ Label = 'Node.js LTS'; Id = 'OpenJS.NodeJS.LTS';  Command = 'node' }
+  @{ Label = 'Claude Code CLI'; Id = 'Anthropic.ClaudeCode'; Command = 'claude' }
 )
 
 function Update-CcAuditSessionPath {
