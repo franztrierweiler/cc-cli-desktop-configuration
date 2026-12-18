@@ -108,10 +108,10 @@ bash macos/setup-azure-devops.sh --dry-run --install-code demo-cc-audit
 ### Préparer un poste pour Azure DevOps : `windows/setup-azure-devops.ps1`
 
 ```
-  ___   ___       _    _   _  ___   ___  _____
- / __| / __|     /_\  | | | ||   \ |_ _||_   _|
-| (__ | (__     / _ \ | |_| || |) | | |   | |
- \___| \___|   /_/ \_\ \___/ |___/ |___|  |_|
+  ___   ___
+ / __| / __|
+| (__ | (__
+ \___| \___|   cli desktop configuration
 ```
 
 Prépare le poste pour que Claude Code importe des plugins depuis une marketplace hébergée sur Azure DevOps (`git clone`) et que ces plugins créent des tickets dans Azure DevOps.

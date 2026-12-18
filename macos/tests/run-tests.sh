@@ -33,6 +33,8 @@ assert_eq 'conclusion detail' '  Ligne A' "$(printf '%s\n' "$CONC" | sed -n 3p)"
 assert_eq 'conclusion lignes' '5' "$(printf '%s\n' "$CONC" | wc -l | tr -d ' ')"
 assert_eq 'banniere lignes'   '8' "$(ccaudit_banner 1.0.0 | wc -l | tr -d ' ')"
 assert_eq 'banniere macOS'    '1' "$(ccaudit_banner 1.0.0 | grep -c 'macOS')"
+assert_eq 'banniere CC'       '  ___   ___' "$(ccaudit_banner 1.0.0 | sed -n 2p)"
+assert_eq 'banniere titre'    ' \___| \___|   cli desktop configuration' "$(ccaudit_banner 1.0.0 | sed -n 5p)"
 
 # --- checks.sh ---
 assert_eq 'macOS 14 OK'    'OK'   "$(ccaudit_test_macos_version 14.5 | cut -d'|' -f1)"

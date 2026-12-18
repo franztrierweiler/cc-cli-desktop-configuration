@@ -27,7 +27,8 @@ Describe 'Get-CcAuditBanner' {
     $b = Get-CcAuditBanner -Version '1.0.0'
     $b.Count | Should Be 8
     ($b -join "`n") | Should Match 'v1\.0\.0'
-    $b[1] | Should BeExactly '  ___   ___       _    _   _  ___   ___  _____'
+    $b[1] | Should BeExactly '  ___   ___'
+    $b[4] | Should BeExactly ' \___| \___|   cli desktop configuration'
   }
 }
 

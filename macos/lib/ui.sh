@@ -20,10 +20,10 @@ ccaudit_banner() { # version
   sub='  macOS'; tag="v$1"
   pad=$((78 - ${#sub} - ${#tag}))
   printf '%s\n' "$rule"
-  printf '%s\n' '  ___   ___       _    _   _  ___   ___  _____'
-  printf '%s\n' ' / __| / __|     /_\  | | | ||   \ |_ _||_   _|'
-  printf '%s\n' '| (__ | (__     / _ \ | |_| || |) | | |   | |'
-  printf '%s\n' ' \___| \___|   /_/ \_\ \___/ |___/ |___|  |_|'
+  printf '%s\n' '  ___   ___'
+  printf '%s\n' ' / __| / __|'
+  printf '%s\n' '| (__ | (__'
+  printf '%s\n' ' \___| \___|   cli desktop configuration'
   printf '\n'
   printf '%s%s%s\n' "$sub" "$(ccaudit_repeat ' ' "$pad")" "$tag"
   printf '%s\n' "$rule"

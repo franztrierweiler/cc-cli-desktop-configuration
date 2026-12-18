@@ -11,10 +11,10 @@ function Get-CcAuditBanner {
   $tag = "v$Version"
   @(
     $rule
-    '  ___   ___       _    _   _  ___   ___  _____'
-    ' / __| / __|     /_\  | | | ||   \ |_ _||_   _|'
-    '| (__ | (__     / _ \ | |_| || |) | | |   | |'
-    ' \___| \___|   /_/ \_\ \___/ |___/ |___|  |_|'
+    '  ___   ___'
+    ' / __| / __|'
+    '| (__ | (__'
+    ' \___| \___|   cli desktop configuration'
     ''
     $subtitle + (' ' * [math]::Max(1, 78 - $subtitle.Length - $tag.Length)) + $tag
     $rule
